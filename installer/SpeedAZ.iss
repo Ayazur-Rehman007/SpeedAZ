@@ -1,4 +1,4 @@
-#define AppVersion "0.2.0-alpha"
+#define AppVersion "0.2.1-alpha"
 
 [Setup]
 AppId=SpeedAZ
@@ -8,8 +8,8 @@ AppName=SpeedAZ
 AppPublisher=SpeedAZ
 AppVersion={#AppVersion}
 AppPublisherURL=https://github.com/Ayazur-Rehman007/SpeedAZ
-VersionInfoVersion=0.2.0.0
-VersionInfoProductVersion=0.2.0.0
+VersionInfoVersion=0.2.1.0
+VersionInfoProductVersion=0.2.1.0
 VersionInfoTextVersion={#AppVersion}
 VersionInfoCompany=SpeedAZ
 DefaultDirName={localappdata}\Programs\SpeedAZ
