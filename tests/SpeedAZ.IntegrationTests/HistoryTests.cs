@@ -70,5 +70,41 @@ public sealed class HistoryTests : IDisposable
         Assert.Throws<InvalidDataException>(() => new History(path));
     }
 
-    public void Dispose() => File.Delete(path);
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PopulatedDatabaseIsBackedUpAndMigrationFailureRollsBack(bool conflict)
+    {
+        SqliteConnection Open(string file)
+        {
+            var db = new SqliteConnection($"Data Source={file};Pooling=False");
+            db.Open();
+            return db;
+        }
+        using (var db = Open(path))
+        using (var sql = db.CreateCommand())
+        {
+            sql.CommandText = "CREATE TABLE legacy(value INTEGER); INSERT INTO legacy VALUES(17);" +
+                (conflict ? "CREATE TABLE usage(id INTEGER);" : "");
+            sql.ExecuteNonQuery();
+        }
+        if (conflict) Assert.Throws<SqliteException>(() => new History(path));
+        else using (new History(path)) { }
+        foreach (var file in new[] { path, path + ".before-v1" })
+        {
+            Assert.True(File.Exists(file));
+            using var db = Open(file);
+            using var sql = db.CreateCommand();
+            sql.CommandText = "SELECT value FROM legacy";
+            Assert.Equal(17L, sql.ExecuteScalar());
+            sql.CommandText = "PRAGMA user_version";
+            Assert.Equal(file == path && !conflict ? 1L : 0L, sql.ExecuteScalar());
+        }
+    }
+
+    public void Dispose()
+    {
+        File.Delete(path);
+        File.Delete(path + ".before-v1");
+    }
 }
