@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using SpeedAZ.Core;
+using Rectangle = System.Drawing.Rectangle;
 using Screen = System.Windows.Forms.Screen;
 
 namespace SpeedAZ.App;
@@ -14,6 +15,9 @@ public partial class Widget : Window
     private readonly Dashboard model;
     private readonly bool aligned;
     private bool dragging;
+    private bool moved;
+    private System.Drawing.Point origin, grab;
+    private Rectangle lastPlacement;
     private nint handle;
     private Preferences Options => model.Options;
 
@@ -25,6 +29,7 @@ public partial class Widget : Window
         InitializeComponent();
         DataContext = model;
         ContextMenu = new ContextMenu();
+        Closed += (_, _) => handle = 0;
         void Add(string header, Action callback)
         {
             var item = new MenuItem { Header = header };
@@ -33,6 +38,20 @@ public partial class Widget : Window
         }
         Add("Open SpeedAZ", main.OpenDashboard);
         Add("Settings", main.OpenSettings);
+        Add(aligned ? "Switch to draggable widget" : "Align to taskbar", () =>
+            main.UpdateOverlay(Options with { Meter = !aligned, Widget = aligned, Locked = false }));
+        if (!aligned)
+        {
+            Add("Lock position", () => main.UpdateOverlay(Options with { Locked = !Options.Locked }));
+            var position = (MenuItem)ContextMenu.Items[^1];
+            ContextMenu.Opened += (_, _) => position.Header = Options.Locked ? "Unlock position" : "Lock position";
+            Add("Reset position", () => main.UpdateOverlay(Options with { X = null, Y = null }));
+            Add("Compact", () => main.UpdateOverlay(Options with { Mode = Layout.Compact }));
+            Add("Detailed", () => main.UpdateOverlay(Options with { Mode = Layout.Detailed }));
+        }
+        MouseMove += MoveWidget;
+        MouseLeftButtonUp += (_, _) => EndDrag();
+        LostMouseCapture += (_, _) => EndDrag();
         Add("Hide", () => main.UpdateOverlay(aligned ?
             Options with { Meter = false } : Options with { Widget = false }));
         SourceInitialized += (_, _) =>
@@ -41,11 +60,13 @@ public partial class Widget : Window
             // WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW
             SetWindowLongW(handle, -20, GetWindowLongW(handle, -20) | 0x08000080);
         };
-        SizeChanged += (_, _) => { if (!dragging && IsVisible) Place(); };
+        SizeChanged += (_, _) => { if (!dragging && IsVisible) Dispatcher.InvokeAsync(Place); };
     }
 
     internal void Configure()
     {
+        ToolTip = aligned ? "Taskbar meter · Right-click for floating mode" :
+            Options.Locked ? "Locked · Right-click to unlock" : "Drag to move · Double-click to open";
         Topmost = aligned || Options.Topmost;
         Opacity = Options.Opacity;
         FontSize = Options.FontSize;
@@ -60,11 +81,32 @@ public partial class Widget : Window
     private void Drag(object sender, MouseButtonEventArgs e)
     {
         if (e.ClickCount == 2) { main.OpenDashboard(); return; }
-        if (aligned || Options.Locked) return;
-        dragging = true;
-        try { DragMove(); }
-        finally { dragging = false; }
-        if (GetWindowRect(handle, out var r))
+        if (aligned || Options.Locked || !GetWindowRect(handle, out var r)) return;
+        origin = System.Windows.Forms.Cursor.Position;
+        grab = new(origin.X - r.Left, origin.Y - r.Top);
+        moved = false;
+        dragging = CaptureMouse();
+        e.Handled = true;
+    }
+
+    private void MoveWidget(object sender, MouseEventArgs e)
+    {
+        if (!dragging || e.LeftButton != MouseButtonState.Pressed) return;
+        var cursor = System.Windows.Forms.Cursor.Position;
+        if (!moved && Math.Abs(cursor.X - origin.X) < 4 && Math.Abs(cursor.Y - origin.Y) < 4) return;
+        if (!GetWindowRect(handle, out var r)) return;
+        moved = true;
+        var bounds = new Rectangle(cursor.X - grab.X, cursor.Y - grab.Y, r.Right - r.Left, r.Bottom - r.Top);
+        var fitted = DesktopBounds.Clamp(Screen.FromPoint(cursor).WorkingArea, bounds);
+        SetWindowPos(handle, 0, fitted.X, fitted.Y, 0, 0, 0x15);
+    }
+
+    private void EndDrag()
+    {
+        if (!dragging) return;
+        dragging = false;
+        if (IsMouseCaptured) ReleaseMouseCapture();
+        if (moved && GetWindowRect(handle, out var r))
             main.UpdateOverlay(Options with { X = r.Left, Y = r.Top });
     }
 
@@ -86,8 +128,13 @@ public partial class Widget : Window
             if (IsVisible) Hide();
             return;
         }
-        if (!IsVisible) Show();
+        if (handle == 0)
+        {
+            Show();
+            UpdateLayout();
+        }
         Place();
+        if (!IsVisible && !lastPlacement.IsEmpty) Show();
     }
 
     private void Place()
@@ -95,25 +142,21 @@ public partial class Widget : Window
         if (handle == 0 || !GetWindowRect(handle, out var rect)) return;
         var screen = Target();
         var work = screen.WorkingArea;
-        var bounds = screen.Bounds;
+
         int width = rect.Right - rect.Left, height = rect.Bottom - rect.Top;
-        int inset = (int)Math.Ceiling(10 * GetDpiForWindow(handle) / 96d);
-        bool left = Options.Position is Corner.BottomLeft or Corner.TopLeft;
-        bool top = Options.Position is Corner.TopLeft or Corner.TopRight;
-        if (work.Top > bounds.Top) top = true;
-        if (work.Right < bounds.Right) left = false;
-        if (work.Left > bounds.Left) left = true;
-        int x = left ? work.Left + inset : work.Right - width - inset;
-        int y = top ? work.Top + inset : work.Bottom - height - inset;
-        if (!aligned)
+        double scale = Math.Max(1, GetDpiForWindow(handle) / 96d);
+        var area = aligned ? DesktopBounds.Meter(work, new(width, height), Options.Position, scale,
+            Options.OffsetX, Options.OffsetY, main.VisibleBounds) :
+            DesktopBounds.Clamp(work, new Rectangle((int)(Options.X ?? work.Left + 12 * scale),
+                (int)(Options.Y ?? work.Top + 50 * scale), width, height));
+        lastPlacement = area;
+        if (area.IsEmpty)
         {
-            x = (int)(Options.X ?? work.Left + inset);
-            y = (int)(Options.Y ?? work.Top + 5 * inset);
+            if (IsVisible) Hide();
+            return;
         }
-        x = Math.Clamp(x, work.Left + inset, Math.Max(work.Left + inset, work.Right - width - inset));
-        y = Math.Clamp(y, work.Top + inset, Math.Max(work.Top + inset, work.Bottom - height - inset));
-        if (rect.Left != x || rect.Top != y)
-            SetWindowPos(handle, 0, x, y, 0, 0, 0x15); // no resize, activation or Z-order change
+        if (rect.Left != area.X || rect.Top != area.Y)
+            SetWindowPos(handle, 0, area.X, area.Y, 0, 0, 0x15);
     }
 
     [StructLayout(LayoutKind.Sequential)]

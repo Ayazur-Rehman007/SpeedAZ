@@ -37,10 +37,10 @@ public partial class MainWindow : Window
         }
 
         dashboard = new(settings);
-        SetTheme();
         InitializeComponent();
+        AttachPlacement();
         DataContext = dashboard;
-        SizeChanged += (_, _) => Chart.Height = Math.Clamp(ActualHeight - 710, 72, 320);
+        SizeChanged += (_, _) => Chart.Height = Math.Clamp(ActualHeight - 633, 72, 320);
         using var stream = Application.GetResourceStream(new Uri("speedaz.ico", UriKind.Relative)).Stream;
         icon = new System.Drawing.Icon(stream, 32, 32);
         menu.Items.Add("Open SpeedAZ", null, (_, _) => OpenDashboard());
@@ -57,6 +57,7 @@ public partial class MainWindow : Window
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Exit", null, (_, _) => ExitApplication());
         tray = new Forms.NotifyIcon { Icon = icon, Text = "SpeedAZ", ContextMenuStrip = menu, Visible = true };
+        SetTheme();
         tray.DoubleClick += (_, _) => OpenDashboard();
         StateChanged += (_, _) => { if (Options.MinimizeToTray && WindowState == WindowState.Minimized) Hide(); };
         Closing += OnClosing;
@@ -69,7 +70,19 @@ public partial class MainWindow : Window
         };
         ModeList.ItemsSource = Enum.GetValues<Layout>();
         PositionList.ItemsSource = Enum.GetValues<Corner>();
-        ThemeList.ItemsSource = Enum.GetValues<Appearance>();
+        ThemeList.ItemsSource = new[]
+        {
+            new { Value = Appearance.Light, Name = "Light" },
+            new { Value = Appearance.Dark, Name = "Dark" },
+            new { Value = Appearance.System, Name = "Follow Windows system theme" }
+        };
+        SettingsGrid.SizeChanged += (_, _) =>
+        {
+            bool narrow = SettingsGrid.ActualWidth < 670;
+            SettingsGrid.ColumnDefinitions[1].Width = narrow ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
+            Grid.SetColumn(OverlaySettings, narrow ? 0 : 1);
+            Grid.SetRow(OverlaySettings, narrow ? 1 : 0);
+        };
         Pages.SelectionChanged += (_, e) =>
         {
             if (e.Source != Pages) return;
@@ -91,6 +104,7 @@ public partial class MainWindow : Window
         Show();
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
         Pages.SelectedIndex = 0;
+        ClampWindow();
         Activate();
         Chart.InvalidateVisual();
     }
@@ -151,9 +165,10 @@ public partial class MainWindow : Window
 
     private void Apply(Preferences value)
     {
+        bool themeChanged = value.Theme != Options.Theme;
         value.Save(SettingsPath);
         dashboard.Configure(value, dashboard.Paused);
-        SetTheme();
+        if (themeChanged) SetTheme();
         RefreshOverlays();
         if (Editor.DataContext is Preferences edited)
         {
@@ -185,6 +200,15 @@ public partial class MainWindow : Window
     private void ThemeChanged(object sender, UserPreferenceChangedEventArgs args) =>
         Dispatcher.InvokeAsync(() => { if (!stopping && Options.Theme == Appearance.System) SetTheme(); });
 
+    private bool isDark;
+
+    private void ToggleTheme(object sender, RoutedEventArgs e)
+    {
+        var theme = isDark ? Appearance.Light : Appearance.Dark;
+        UpdateOverlay(Options with { Theme = theme });
+        if (Editor.DataContext is Preferences) ThemeList.SelectedValue = Options.Theme;
+    }
+
     private void SetTheme()
     {
         bool dark = Options.Theme == Appearance.Dark || (Options.Theme == Appearance.System &&
@@ -196,16 +220,29 @@ public partial class MainWindow : Window
             brush.Freeze();
             Application.Current.Resources[name] = brush;
         }
-        Brush("Canvas", "#091224", "#F1F5FB");
+        Brush("Canvas", "#091224", "#F5F7FA");
         Brush("Panel", "#111E34", "#FFFFFF");
         Brush("Raised", "#203450", "#DCE8F8");
-        Brush("Line", "#243751", "#D5E0F0");
-        Brush("Ink", "#F3F7FF", "#102441");
-        Brush("Muted", "#A6BBD5", "#50647D");
-        Brush("Down", "#42E6C0", "#006D5A");
-        Brush("Up", "#69ACFF", "#135DBA");
-        Brush("Violet", "#C6A5FF", "#7040AA");
-        if (IsInitialized) Chart.InvalidateVisual();
+        Brush("Line", "#243751", "#E2E8F0");
+        Brush("Ink", "#F3F7FF", "#0F172A");
+        Brush("Muted", "#A6BBD5", "#64748B");
+        Brush("Down", "#42E6C0", "#0D9488");
+        Brush("Up", "#69ACFF", "#2563EB");
+        Brush("Violet", "#C6A5FF", "#7C3AED");
+        Brush("Connected", "#42E6C0", "#059669");
+        isDark = dark;
+        ThemeButton.Content = dark ? "\uE706" : "\uE708";
+        ThemeButton.ToolTip = dark ? "Switch to light theme" : "Switch to dark theme";
+        System.Drawing.Color TrayColor(string key)
+        {
+            var color = ((SolidColorBrush)FindResource(key)).Color;
+            return System.Drawing.Color.FromArgb(color.R, color.G, color.B);
+        }
+        menu.Renderer = new Forms.ToolStripProfessionalRenderer(
+            new TrayColors(TrayColor("Panel"), TrayColor("Raised"), TrayColor("Line")));
+        menu.ForeColor = TrayColor("Ink");
+        foreach (Forms.ToolStripItem item in menu.Items) item.ForeColor = menu.ForeColor;
+        Chart.InvalidateVisual();
     }
 
     private void About(object sender, RoutedEventArgs args)
@@ -220,7 +257,7 @@ public partial class MainWindow : Window
                 Children =
                 {
                     new Image { Source = Icon, Height = 70 },
-                    new TextBlock { Text = "SpeedAZ  0.2.0 Alpha", FontSize = 22, Margin = new Thickness(0,16,0,10) },
+                    new TextBlock { Text = "SpeedAZ  0.2.1 Alpha", FontSize = 22, Margin = new Thickness(0,16,0,10) },
                     new TextBlock { Text = "Local interface monitoring · Apache 2.0\nOnly active monitoring intervals count.\nNo telemetry or packet inspection.", TextWrapping = TextWrapping.Wrap }
                 }
             }
@@ -232,6 +269,7 @@ public partial class MainWindow : Window
     {
         if (closing) return;
         e.Cancel = true;
+        RememberBounds();
         if (Options.CloseToTray)
         {
             Hide();
@@ -248,7 +286,18 @@ public partial class MainWindow : Window
     internal async void ExitApplication()
     {
         if (stopping) return;
+        RememberBounds();
         stopping = true;
+        SystemEvents.DisplaySettingsChanged -= DisplaysChanged;
+        if (normalBounds != null)
+        {
+            var saved = Options with { Window = normalBounds with { Maximized = maximized } };
+            try { saved.Save(SettingsPath); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                MessageBox.Show("Could not save window placement.", "SpeedAZ");
+            }
+        }
         shutdown.Cancel();
         tray.Visible = false;
         SystemEvents.UserPreferenceChanged -= ThemeChanged;
