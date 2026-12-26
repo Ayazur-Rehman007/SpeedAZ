@@ -1,3 +1,5 @@
+<img src="assets/branding/speedaz.png" width="76" alt="SpeedAZ signal logo">
+
 # SpeedAZ
 Free and open-source Windows network monitoring with real-time bandwidth tracking and analytics.
 

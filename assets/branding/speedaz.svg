@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="512" height="512">
+ <title>SpeedAZ — signal and speed</title>
+ <defs>
+  <linearGradient id="night" x2=".8" y2="1"><stop stop-color="#152f51"/><stop offset="1" stop-color="#071328"/></linearGradient>
+  <linearGradient id="signal" x1="0" x2="1" y1=".6" y2=".3"><stop stop-color="#22f2c5"/><stop offset=".5" stop-color="#19dbe9"/><stop offset="1" stop-color="#3984ff"/></linearGradient>
+ </defs>
+ <rect width="256" height="256" rx="61" fill="url(#night)"/>
+ <path d="M43 154H76L126 62L111 192L170 101H213" stroke="url(#signal)" stroke-width="22" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+ <circle cx="43" cy="154" r="18" fill="#22f2c5"/><circle cx="213" cy="101" r="18" fill="#3984ff"/>
+</svg>
