@@ -1,4 +1,4 @@
-SpeedAZ 0.2.1-alpha | Apache-2.0 | See SpeedAZ-LICENSE.txt
+SpeedAZ 0.3.0-alpha | Apache-2.0 | See SpeedAZ-LICENSE.txt
 Source: https://github.com/Ayazur-Rehman007/SpeedAZ
 
 This build includes the .NET desktop runtime and Microsoft.Data.Sqlite (MIT),
@@ -8,6 +8,10 @@ https://github.com/ericsink/SQLitePCL.raw
 https://sqlite.org/copyright.html
 Installer built with Inno Setup by Jordan Russell and Martijn Laan.
 https://jrsoftware.org/
+
+Semver (MIT), Copyright © 2013-2024 Jeff Walker, Max Hauser
+Microsoft.Extensions.Primitives (MIT), Copyright (c) .NET Foundation and Contributors
+The following MIT terms also apply to these libraries.
 
 Microsoft.Data.Sqlite
 Copyright (c) .NET Foundation and Contributors
