@@ -18,6 +18,7 @@ ArchitecturesAllowed=x64
 ArchitecturesInstallIn64BitMode=x64
 MinVersion=10.0.17763
 WizardStyle=modern
+WizardSmallImageFile=..\assets\branding\speedaz.png
 DisableProgramGroupPage=yes
 UninstallDisplayIcon={app}\SpeedAZ.exe
 OutputDir=..\artifacts

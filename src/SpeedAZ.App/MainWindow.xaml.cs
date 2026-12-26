@@ -23,6 +23,7 @@ public partial class MainWindow : Window
     private Task<bool>? monitoring;
     private bool stopping;
     private bool closing;
+    private bool explained;
     private Preferences Options => dashboard.Options;
 
     public MainWindow()
@@ -39,6 +40,7 @@ public partial class MainWindow : Window
         SetTheme();
         InitializeComponent();
         DataContext = dashboard;
+        SizeChanged += (_, _) => Chart.Height = Math.Clamp(ActualHeight - 710, 72, 320);
         using var stream = Application.GetResourceStream(new Uri("speedaz.ico", UriKind.Relative)).Stream;
         icon = new System.Drawing.Icon(stream, 32, 32);
         menu.Items.Add("Open SpeedAZ", null, (_, _) => OpenDashboard());
@@ -153,6 +155,11 @@ public partial class MainWindow : Window
         dashboard.Configure(value, dashboard.Paused);
         SetTheme();
         RefreshOverlays();
+        if (Editor.DataContext is Preferences edited)
+        {
+            edited.Meter = value.Meter;
+            edited.Widget = value.Widget;
+        }
     }
 
     internal void UpdateOverlay(Preferences value)
@@ -225,7 +232,16 @@ public partial class MainWindow : Window
     {
         if (closing) return;
         e.Cancel = true;
-        if (Options.CloseToTray) Hide();
+        if (Options.CloseToTray)
+        {
+            Hide();
+            if (!explained)
+            {
+                explained = true;
+                tray.ShowBalloonTip(3500, "SpeedAZ is still running",
+                    "Right-click the tray icon to pause monitoring or exit.", Forms.ToolTipIcon.Info);
+            }
+        }
         else ExitApplication();
     }
 
