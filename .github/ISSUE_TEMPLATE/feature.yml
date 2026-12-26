@@ -1,0 +1,13 @@
+name: Feature request
+description: Suggest a change to SpeedAZ
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What problem would this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed behavior, alternatives and privacy considerations
