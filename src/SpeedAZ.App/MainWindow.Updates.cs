@@ -15,7 +15,8 @@ namespace SpeedAZ.App;
 public partial class MainWindow
 {
     private sealed record Schedule(DateTimeOffset? Last, DateTimeOffset Next, DateTimeOffset Retry);
-    private static readonly string Local = Path.GetDirectoryName(SettingsPath)!;
+    private static readonly string Local = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SpeedAZ");
+    private static readonly string SettingsPath = Path.Combine(Local, "settings.json");
     private static readonly string StatePath = Path.Combine(Local, "updates.json");
     private static readonly string Staging = Path.Combine(Local, "Updates");
     private static readonly SemVersion Installed = SemVersion.Parse(

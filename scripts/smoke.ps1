@@ -20,7 +20,11 @@ function Test-SpeedAZLaunch([string]$folder) {
     for ($i = 0; $i -lt 60; $i++) {
         Start-Sleep -Milliseconds 500
         $app.Refresh()
-        if ($app.HasExited) { throw "Early exit: $($app.ExitCode)" }
+        if ($app.HasExited) {
+            Get-WinEvent -FilterHashtable @{LogName='Application'; ProviderName='.NET Runtime'; Id=1026} -MaxEvents 5 -ErrorAction SilentlyContinue |
+                Where-Object Message -Match 'SpeedAZ.exe' | Select-Object -ExpandProperty Message | Write-Host
+            throw "Early exit: $($app.ExitCode)"
+        }
         if ($app.MainWindowTitle -eq 'SpeedAZ' -and $app.Responding -and (Test-Path "$data/usage.db")) { break }
     }
     if ($i -ge 60) { throw 'Dashboard or SQLite initialization timed out' }

@@ -11,8 +11,6 @@ namespace SpeedAZ.App;
 
 public partial class MainWindow : Window
 {
-    private static readonly string SettingsPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SpeedAZ", "settings.json");
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private readonly CancellationTokenSource shutdown = new();
     private readonly Dashboard dashboard;
