@@ -1,13 +1,15 @@
-#define AppVersion "0.1.0-alpha"
+#define AppVersion "0.2.0-alpha"
 
 [Setup]
 AppId=SpeedAZ
+SetupIconFile=..\assets\branding\speedaz.ico
+AppMutex=SpeedAZ.Desktop.Singleton
 AppName=SpeedAZ
 AppPublisher=SpeedAZ
 AppVersion={#AppVersion}
 AppPublisherURL=https://github.com/Ayazur-Rehman007/SpeedAZ
-VersionInfoVersion=0.1.0.0
-VersionInfoProductVersion=0.1.0.0
+VersionInfoVersion=0.2.0.0
+VersionInfoProductVersion=0.2.0.0
 VersionInfoTextVersion={#AppVersion}
 VersionInfoCompany=SpeedAZ
 DefaultDirName={localappdata}\Programs\SpeedAZ
@@ -37,3 +39,14 @@ Name: "{userdesktop}\SpeedAZ"; Filename: "{app}\SpeedAZ.exe"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\SpeedAZ.exe"; Description: "{cm:LaunchProgram,SpeedAZ}"; Flags: nowait postinstall skipifsilent
+
+[Code]
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  Value: String;
+begin
+  if CurUninstallStep = usUninstall then
+    if RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'SpeedAZ', Value) then
+      if CompareText(Value, ExpandConstant('"{app}\SpeedAZ.exe" --background')) = 0 then
+        RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'SpeedAZ');
+end;
