@@ -13,19 +13,32 @@ public partial class MainWindow : Window
         InitializeComponent();
         DataContext = dashboard;
         ContentRendered += Start;
-        Closed += (_, _) =>
-        {
-            shutdown.Cancel();
-            widget?.Close();
-        };
+        Closing += Stop;
     }
 
-    private async void Start(object? sender, EventArgs args)
+    private Task<bool>? monitoring;
+    private bool stopping;
+
+    private void Start(object? sender, EventArgs args)
     {
         ContentRendered -= Start;
-        try { await dashboard.MonitorAsync(shutdown.Token); }
-        catch (OperationCanceledException) when (shutdown.IsCancellationRequested) { }
-        finally { shutdown.Dispose(); }
+        monitoring = dashboard.MonitorAsync(shutdown.Token);
+    }
+
+    private async void Stop(object? sender, System.ComponentModel.CancelEventArgs args)
+    {
+        args.Cancel = true;
+        if (stopping) return;
+        stopping = true;
+        shutdown.Cancel();
+        widget?.Close();
+        IsEnabled = false;
+        await Task.Yield();
+        if (monitoring != null && !await monitoring)
+            MessageBox.Show("History could not be saved. Recent usage may be missing.", "SpeedAZ");
+        shutdown.Dispose();
+        Closing -= Stop;
+        Close();
     }
 
     private void ToggleWidget(object sender, RoutedEventArgs args)

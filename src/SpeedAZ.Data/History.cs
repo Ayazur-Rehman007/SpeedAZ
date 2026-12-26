@@ -83,7 +83,7 @@ public sealed class History : IDisposable
         transaction.Commit();
     }
 
-    public Usage? Read(DateOnly day, Period period)
+    public Usage? Read(DateOnly day, Period period, Guid? excludeSession = null)
     {
         var start = period switch
         {
@@ -93,7 +93,8 @@ public sealed class History : IDisposable
             _ => throw new ArgumentOutOfRangeException(nameof(period))
         };
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT received, sent FROM usage WHERE day BETWEEN $start AND $end";
+        command.CommandText = "SELECT received, sent FROM usage WHERE day BETWEEN $start AND $end AND session <> $exclude COLLATE NOCASE";
+        command.Parameters.AddWithValue("$exclude", excludeSession?.ToString() ?? "");
         command.Parameters.AddWithValue("$start", start.DayNumber);
         command.Parameters.AddWithValue("$end", day.DayNumber);
         using var reader = command.ExecuteReader();

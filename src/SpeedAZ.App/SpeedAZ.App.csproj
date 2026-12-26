@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\SpeedAZ.Network\SpeedAZ.Network.csproj" />
+    <ProjectReference Include="..\SpeedAZ.Data\SpeedAZ.Data.csproj" />
   </ItemGroup>
 
   <PropertyGroup>
