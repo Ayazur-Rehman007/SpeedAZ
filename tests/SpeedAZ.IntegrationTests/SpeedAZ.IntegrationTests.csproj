@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\SpeedAZ.Network\SpeedAZ.Network.csproj" />
+    <ProjectReference Include="..\..\src\SpeedAZ.Data\SpeedAZ.Data.csproj" />
   </ItemGroup>
 
 </Project>

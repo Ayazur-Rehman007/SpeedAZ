@@ -7,12 +7,14 @@ using SpeedAZ.Core;
 namespace SpeedAZ.Network;
 
 [SupportedOSPlatform("windows")]
-public sealed record Adapter(string Name, Guid Id)
+public sealed record Adapter(string Name, Guid Id, AdapterKind Kind = AdapterKind.Other)
 {
+    public string Label => $"{Name} · {Kind}";
+
     public static Adapter[] List() => NetworkInterface.GetAllNetworkInterfaces()
         .Where(n => n.NetworkInterfaceType != NetworkInterfaceType.Loopback &&
                     n.OperationalStatus == OperationalStatus.Up && Guid.TryParse(n.Id, out _))
-        .Select(n => new Adapter(n.Name, Guid.Parse(n.Id)))
+        .Select(n => new Adapter(n.Name, Guid.Parse(n.Id), Monitoring.Classify(n.NetworkInterfaceType, n.Description)))
         .OrderBy(n => n.Name).ToArray();
 
     public Counters? Read()

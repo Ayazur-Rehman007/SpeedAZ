@@ -7,5 +7,9 @@
   <TextBlock Text="{Binding Selected.Name}" MaxWidth="220" TextTrimming="CharacterEllipsis"/>
   <TextBlock Text="{Binding Download, StringFormat='↓  {0}'}" Foreground="#5BE6C1" FontSize="17"/>
   <TextBlock Text="{Binding Upload, StringFormat='↑  {0}'}" Foreground="#97BBFF" FontSize="17"/>
+  <TextBlock Text="{Binding Status}" Foreground="#BACBE1"/>
+  <TextBlock Text="{Binding Today, StringFormat='Today  {0}'}" Margin="0,6,0,0"/>
+  <TextBlock Text="{Binding Session, StringFormat='Session  {0}'}"/>
+  <TextBlock Text="{Binding Storage}" Foreground="#FFC78F"/>
  </StackPanel>
 </Window>

@@ -1,5 +1,5 @@
 using System.ComponentModel;
-using System.Diagnostics;
+using System.Windows.Threading;
 using SpeedAZ.Core;
 using SpeedAZ.Network;
 
@@ -7,82 +7,80 @@ namespace SpeedAZ.App;
 
 public sealed class Dashboard : INotifyPropertyChanged
 {
-    private readonly Stopwatch clock = Stopwatch.StartNew();
-    private RateMeter meter = new();
-    private Adapter? selected;
+    private readonly Dispatcher dispatcher = Dispatcher.CurrentDispatcher;
+    private volatile Selection selection = new(null);
     private Rates? rates;
-
     public event PropertyChangedEventHandler? PropertyChanged;
     public Adapter[] Adapters { get; private set; } = [];
     public Adapter? Selected
     {
-        get => selected;
+        get => selection.Adapter;
         set
         {
-            if (selected == value) return;
-            selected = value;
-            meter = new();
-            Show(null, value == null ? "No adapter selected" : "Waiting for samples");
+            if (value == null || value == Selected) return;
+            selection = new(value);
+            rates = null;
+            Status = "Waiting for samples";
+            Notify();
         }
     }
 
     public string Status { get; private set; } = "Finding adapters";
-    public string Download => Format(rates?.Download);
-    public string Upload => Format(rates?.Upload);
+    public string Storage { get; private set; } = "";
+    public string Download => Speed(rates?.Download);
+    public string Upload => Speed(rates?.Upload);
+    public string Today { get; private set; } = "—";
+    public string Session { get; private set; } = "—";
 
-    private static string Format(double? speed) => speed switch
+    private static string Speed(double? bytes) => bytes is double value
+        ? value < 1250 ? $"{value:N0} B/s" : $"{Units.Mbps(value):N2} Mbps"
+        : "—";
+
+    private static string Amount(decimal bytes) => bytes switch
     {
-        null => "—",
-        >= 1048576 => $"{speed / 1048576:N2} MiB/s",
-        >= 1024 => $"{speed / 1024:N1} KiB/s",
-        _ => $"{speed:N0} B/s"
+        >= 1_000_000_000 => $"{Units.GB(bytes):N2} GB",
+        >= 10_000 => $"{Units.MB(bytes):N2} MB",
+        _ => $"{bytes:N0} B"
     };
 
-    private void Show(Rates? result, string status)
+    private static string Summary(Usage? usage) => usage is Usage u
+        ? $"↓ {Amount(u.Download)}    ↑ {Amount(u.Upload)}    Total {Amount(u.Total)}" : "—";
+
+    private void Notify() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));
+
+    private void Apply(Frame frame)
     {
-        rates = result;
-        Status = status;
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));
+        if (!ReferenceEquals(selection, frame.Selection)) return;
+        var list = frame.Choices;
+        if (Selected is { } current && !list.Contains(current))
+            list = [current, .. list.Where(a => a.Id != current.Id)];
+        if (!Adapters.SequenceEqual(list)) Adapters = list;
+        Today = Summary(frame.Today);
+        Session = Summary(frame.Session);
+        Storage = frame.StorageError ? "History unavailable · check local storage or other instances" : "";
+        if (Selected == null && list.Length > 0)
+        {
+            Selected = list[0];
+            return;
+        }
+
+        rates = frame.Reading.Speed;
+        Status = frame.Reading.State switch
+        {
+            Quality.Live => "Connected · live",
+            Quality.Disconnected => Selected == null ? "No active adapter" : "Disconnected · waiting for reconnect",
+            Quality.ReadError => "Adapter unavailable · retrying",
+            Quality.Reset => "Counter reset · resampling",
+            Quality.Gap or Quality.InvalidTime => "Sampling interrupted · resuming",
+            Quality.Switched => "Adapter changed · sampling",
+            _ => "Connected · sampling"
+        };
+        Notify();
     }
 
-    public async Task MonitorAsync(CancellationToken token)
+    public Task<bool> MonitorAsync(CancellationToken token)
     {
-        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
-        int tick = 0;
-        do
-        {
-            try
-            {
-                if (tick++ % 5 == 0)
-                {
-                    var list = await Task.Run(Adapter.List, token);
-                    if (!list.SequenceEqual(Adapters))
-                    {
-                        var choice = list.FirstOrDefault(a => a.Id == Selected?.Id);
-                        Adapters = list;
-                        Selected = choice ?? list.FirstOrDefault();
-                        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Adapters)));
-                    }
-                }
-
-                if (Selected is not { } adapter)
-                {
-                    Show(null, "No active adapter");
-                    continue;
-                }
-
-                var current = meter;
-                var sample = await Task.Run(adapter.Read, token);
-                if (current != meter) continue;
-                var result = meter.Observe(sample, clock.Elapsed);
-                Show(result, sample == null ? "Disconnected" :
-                    result == null ? "Waiting for samples" : "Live · interface traffic");
-            }
-            catch (Win32Exception)
-            {
-                meter = new();
-                Show(null, "Adapter unavailable · retrying");
-            }
-        } while (await timer.WaitForNextTickAsync(token));
+        var worker = new MonitorWorker(() => selection, frame => dispatcher.InvokeAsync(() => Apply(frame)).Task);
+        return Task.Run(() => worker.RunAsync(token));
     }
 }
