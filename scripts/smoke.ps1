@@ -38,6 +38,7 @@ function Test-SpeedAZLaunch([string]$folder) {
 using System;
 using System.Runtime.InteropServices;
 public static class WindowCapture {
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindow(string cls, string title);
     [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr hwnd, IntPtr dc, uint flags);
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hwnd, out Bounds rect);
     [StructLayout(LayoutKind.Sequential)] public struct Bounds { public int Left, Top, Right, Bottom; }
@@ -55,6 +56,19 @@ public static class WindowCapture {
     $graphics.Dispose()
     if ($captured) { $bitmap.Save("$out/$imageName", [Drawing.Imaging.ImageFormat]::Png) }
     $bitmap.Dispose()
+    if ($folder -eq $installed) {
+        $widget = [WindowCapture]::FindWindow($null, 'SpeedAZ meter')
+        if ($widget -eq [IntPtr]::Zero) { throw 'Missing floating widget' }
+        [void][WindowCapture]::GetWindowRect($widget, [ref]$bounds)
+        $bitmap = [Drawing.Bitmap]::new($bounds.Right-$bounds.Left, $bounds.Bottom-$bounds.Top)
+        $graphics = [Drawing.Graphics]::FromImage($bitmap)
+        $device = $graphics.GetHdc()
+        $captured = [WindowCapture]::PrintWindow($widget, $device, 2)
+        $graphics.ReleaseHdc($device)
+        $graphics.Dispose()
+        if ($captured) { $bitmap.Save("$out/widget.png", [Drawing.Imaging.ImageFormat]::Png) }
+        $bitmap.Dispose()
+    }
     if ($folder -eq $installed) {
         & powershell.exe -NoProfile -File "$PSScriptRoot/window-smoke.ps1" -WindowHandle ($app.MainWindowHandle.ToInt64()) -CloseOnly
         if ($LASTEXITCODE) { throw 'Close button failed' }
@@ -92,7 +106,7 @@ foreach ($line in Get-Content "$out/SHA256SUMS.txt") {
     if ((Get-FileHash "$out/$name").Hash -ne $digest) { throw "Checksum failed: $name" }
 }
 $portable = Join-Path $env:RUNNER_TEMP 'Portable SpeedAZ'
-[IO.Compression.ZipFile]::ExtractToDirectory("$out/SpeedAZ-Portable-0.2.1-alpha-win-x64.zip", $portable)
+[IO.Compression.ZipFile]::ExtractToDirectory("$out/SpeedAZ-Portable-win-x64.zip", $portable)
 foreach ($file in Get-ChildItem "$out/publish" -File -Recurse) {
     $relative = [IO.Path]::GetRelativePath("$out/publish", $file.FullName)
     if ((Get-FileHash $file.FullName).Hash -ne (Get-FileHash "$portable/$relative").Hash) {
@@ -100,10 +114,50 @@ foreach ($file in Get-ChildItem "$out/publish" -File -Recurse) {
     }
 }
 Test-SpeedAZLaunch $portable
-'{"Theme":1,"CloseToTray":true,"Meter":true}' | Set-Content "$data/settings.json"
+'{"Theme":1,"CloseToTray":true,"Meter":false,"Widget":true,"Mode":1,"OffsetX":15}' | Set-Content "$data/settings.json"
 $settingsHash = (Get-FileHash "$data/settings.json").Hash
-$setup = "$out/SpeedAZ-Setup-0.2.1-alpha-win-x64.exe"
-Invoke-SpeedAZSetup $setup '/TASKS=desktopicon'
+$setup = "$out/SpeedAZ-Setup-win-x64.exe"
+function Wait-Dashboard([Diagnostics.Process]$process) {
+    for ($i = 0; $i -lt 60; $i++) {
+        $process.Refresh()
+        if ($process.HasExited) { throw 'Exited before dashboard launch' }
+        if ($process.MainWindowTitle -eq 'SpeedAZ' -and $process.Responding) { return }
+        Start-Sleep -Milliseconds 500
+    }
+    throw 'Dashboard unavailable'
+}
+$old = Join-Path $PWD 'previous/artifacts/SpeedAZ-Setup-0.2.1-alpha-win-x64.exe'
+Invoke-SpeedAZSetup $old '/TASKS=desktopicon'
+$running = Start-Process "$installed/SpeedAZ.exe" -PassThru
+Wait-Dashboard $running
+Start-Sleep -Seconds 4
+if (!$running.CloseMainWindow()) { throw 'Could not hide previous version' }
+Start-Sleep -Seconds 2
+$upgrade = Start-Process $setup -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SPEEDAZUPDATE=1 /TASKS=desktopicon' -PassThru
+if (!$upgrade.WaitForExit(120000) -or $upgrade.ExitCode) { throw 'Upgrade failed' }
+if (!$running.WaitForExit(15000) -or $running.ExitCode) { throw 'Previous version did not stop cleanly' }
+for ($i = 0; $i -lt 60; $i++) {
+    $launched = @(Get-Process SpeedAZ -ErrorAction SilentlyContinue)
+    if ($launched.Count -gt 0) { break }
+    Start-Sleep -Milliseconds 500
+}
+if ($launched.Count -ne 1) { throw 'Expected exactly one restarted SpeedAZ' }
+Wait-Dashboard $launched[0]
+$version = ([xml](Get-Content Directory.Build.props -Raw)).Project.PropertyGroup.Version
+if ((Get-ItemProperty $registration).DisplayVersion -ne $version -or
+    ($launched[0].MainModule.FileVersionInfo.ProductVersion -split '\+')[0] -ne $version) {
+    throw 'Unexpected version after upgrade'
+}
+if (!(Test-Path "$data/usage.db") -or (Get-Item "$data/usage.db").Length -eq 0) { throw 'Missing database' }
+$exit = Start-Process "$installed/SpeedAZ.exe" -ArgumentList '--exit' -Wait -PassThru
+if ($exit.ExitCode -or !$launched[0].WaitForExit(20000)) { throw 'Restarted process failed to exit' }
+$original = Get-Content "$data/settings.json" -Raw | ConvertFrom-Json
+if ($original.Theme -ne 1 -or !$original.CloseToTray -or !$original.Widget -or $original.OffsetX -ne 15) {
+    throw 'User preferences changed during upgrade'
+}
+Write-Host "Verified live 0.2.1-alpha upgrade to $version, graceful shutdown, retained preferences and restart"
+$settingsHash = (Get-FileHash "$data/settings.json").Hash
+
 if (!(Test-Path $registration) -or !(Test-Path $shortcut) -or !(Test-Path $desktop)) {
     throw 'Missing uninstall registration or shortcuts'
 }
@@ -115,6 +169,9 @@ $settingsHash = (Get-FileHash "$data/settings.json").Hash
 $before = (Get-FileHash "$data/usage.db").Hash
 Invoke-SpeedAZSetup $setup '/TASKS=desktopicon'
 if ((Get-FileHash "$data/usage.db").Hash -ne $before) { throw 'History changed during reinstall' }
+$runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+if (!(Test-Path $runKey)) { New-Item $runKey | Out-Null }
+New-ItemProperty -Path $runKey -Name SpeedAZ -Value ('"' + $installed.Replace('/', '\') + '\SpeedAZ.exe" --background') -PropertyType String -Force | Out-Null
 Invoke-SpeedAZSetup "$installed/unins000.exe" ''
 if ((Test-Path "$installed/SpeedAZ.exe") -or (Test-Path $registration) -or (Test-Path $shortcut) -or (Test-Path $desktop)) {
     throw 'Incomplete uninstall'
@@ -122,3 +179,20 @@ if ((Test-Path "$installed/SpeedAZ.exe") -or (Test-Path $registration) -or (Test
 if ((Get-FileHash "$data/usage.db").Hash -ne $before) { throw 'History changed during uninstall' }
 if ((Get-FileHash "$data/settings.json").Hash -ne $settingsHash) { throw 'User settings changed during upgrade or uninstall' }
 Write-Host 'Verified ZIP, hashes, shortcuts, registration, reinstall, uninstall and retained history'
+if (Get-Process SpeedAZ -ErrorAction SilentlyContinue) { throw 'Process survived uninstall' }
+if (Get-ItemProperty -Path $runKey -Name SpeedAZ -ErrorAction SilentlyContinue) { throw 'Startup entry survived' }
+Invoke-SpeedAZSetup $setup '/TASKS=desktopicon'
+Set-Content "$data/unrelated.txt" 'preserve me'
+New-Item "$data/Updates" -ItemType Directory -Force | Out-Null
+Set-Content "$data/Updates/unrelated.txt" 'preserve me'
+$background = Start-Process "$installed/SpeedAZ.exe" -ArgumentList '--background' -PassThru
+Start-Sleep -Seconds 5
+if ($background.HasExited) { throw 'Background launch failed' }
+Set-Content "$data/Updates/SpeedAZ-Setup-win-x64.exe.part" 'incomplete'
+Invoke-SpeedAZSetup "$installed/unins000.exe" '/PURGESPEEDAZDATA=1'
+if (!$background.WaitForExit(15000) -or $background.ExitCode) { throw 'Background process did not exit' }
+foreach ($removed in "$data/usage.db","$data/settings.json","$data/history.lock","$data/Updates/SpeedAZ-Setup-win-x64.exe.part",$registration,"$installed/SpeedAZ.exe") {
+    if (Test-Path $removed) { throw "Not removed: $removed" }
+}
+if ((Get-Content "$data/unrelated.txt") -ne 'preserve me' -or (Get-Content "$data/Updates/unrelated.txt") -ne 'preserve me') { throw 'Unrelated files were deleted' }
+Write-Host 'Verified explicit removal, background shutdown, startup cleanup and preservation of unrelated files'
