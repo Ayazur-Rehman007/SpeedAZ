@@ -1,0 +1,11 @@
+<Window x:Class="SpeedAZ.App.Widget"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="SpeedAZ" Topmost="True" ResizeMode="NoResize" WindowStyle="ToolWindow"
+ SizeToContent="WidthAndHeight" Background="#101724" Foreground="White">
+ <StackPanel Margin="14,8" MinWidth="160">
+  <TextBlock Text="{Binding Selected.Name}" MaxWidth="220" TextTrimming="CharacterEllipsis"/>
+  <TextBlock Text="{Binding Download, StringFormat='↓  {0}'}" Foreground="#5BE6C1" FontSize="17"/>
+  <TextBlock Text="{Binding Upload, StringFormat='↑  {0}'}" Foreground="#97BBFF" FontSize="17"/>
+ </StackPanel>
+</Window>
