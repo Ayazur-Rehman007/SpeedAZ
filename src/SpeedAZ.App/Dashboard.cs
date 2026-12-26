@@ -19,6 +19,8 @@ internal sealed class Dashboard(Preferences options) : INotifyPropertyChanged
     public Adapter[] Adapters => frame?.Choices ?? [];
     public IEnumerable<(TimeSpan Time, Rates? Rates)> Points => points;
     private Rates? Speed => Paused ? null : frame?.Reading.Speed;
+    public string Peak => points.Count == 0 ? "" : "Peak  " + Display.Rate(
+        points.Max(p => p.Rates is Rates r ? Math.Max(r.Download, r.Upload) : (double?)null), Options.Bits);
     public string Download => Display.Rate(Speed?.Download, Options.Bits);
     public string Upload => Display.Rate(Speed?.Upload, Options.Bits);
     public string Received => Display.Amount(frame?.Today?.Download);
@@ -68,6 +70,8 @@ internal sealed class Dashboard(Preferences options) : INotifyPropertyChanged
     {
         bool reset = paused != Paused || value.Manual != Options.Manual;
         request = new(value, paused, request.Generation + (reset ? 1 : 0));
+        if (frame != null && (value.Target != frame.Request.Options.Target || !value.PingEnabled))
+            frame = frame with { Ping = null };
         if (reset && frame != null) frame = frame with { Reading = new(Quality.Baseline), Ping = null };
         Notify();
     }
@@ -82,11 +86,18 @@ internal sealed class Dashboard(Preferences options) : INotifyPropertyChanged
         {
             var next = Interlocked.Exchange(ref queued, null)!;
             if (next.Request.Generation != request.Generation) return;
+            var prior = frame;
             frame = next;
             points.Enqueue((next.At, Speed));
             while (points.Count > 241 || (next.At - points.Peek().Time).TotalSeconds > 60)
                 points.Dequeue();
-            Notify();
+            if (prior == null || prior.Reading != frame.Reading || prior.Active != frame.Active ||
+                prior.Multiple != frame.Multiple || prior.Today != frame.Today ||
+                prior.Session != frame.Session || prior.StorageError != frame.StorageError ||
+                prior.Ping != frame.Ping)
+                Notify();
+            else
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Peak)));
             Sampled?.Invoke();
         });
     }
