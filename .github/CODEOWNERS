@@ -1,0 +1,15 @@
+# Default owner for the entire repository
+* @Ayazur-Rehman007
+
+# CI/CD and repository governance
+/.github/ @Ayazur-Rehman007
+
+# Application source code
+/src/ @Ayazur-Rehman007
+
+# Automated tests
+/tests/ @Ayazur-Rehman007
+
+# Installation and release scripts
+/installer/ @Ayazur-Rehman007
+/scripts/ @Ayazur-Rehman007

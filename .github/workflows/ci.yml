@@ -1,0 +1,52 @@
+name: SpeedAZ CI
+
+on:
+  pull_request:
+    branches:
+      - main
+      - develop
+
+  push:
+    branches:
+      - main
+      - develop
+      - 'feature/**'
+      - 'bugfix/**'
+      - 'release/**'
+      - 'hotfix/**'
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build and Test
+    runs-on: windows-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Verify .NET environment
+        run: dotnet --info
+
+      - name: Restore dependencies
+        run: dotnet restore SpeedAZ.sln
+
+      - name: Build solution
+        run: dotnet build SpeedAZ.sln --configuration Release --no-restore
+
+      - name: Run automated tests
+        run: dotnet test SpeedAZ.sln --configuration Release --no-build --verbosity normal
