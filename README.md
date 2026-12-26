@@ -26,3 +26,12 @@ Optional environment variables read at launch:
 Invalid settings use the defaults. Retention includes today. Shortening it removes older rows at the next successful flush. Local history is stored unencrypted under `%LOCALAPPDATA%\SpeedAZ\usage.db`. Close all instances before clearing that directory to erase history. No telemetry, accounts, payload inspection or uploads. No elevation or driver installation is needed.
 
 Only measured intervals count. Missing intervals, time offline and unflushed data after an abrupt exit can reduce totals. Interface traffic includes LAN traffic and can differ from application payload and ISP billing. See [architecture and Windows validation](ARCHITECTURE.md).
+
+## Windows x64 internal alpha
+Sign in to GitHub and open the successful SpeedAZ Windows packages run. Download the setup executable or portable ZIP and SHA256SUMS.txt within three days. Compare the corresponding SHA-256 value using PowerShell `Get-FileHash .\filename -Algorithm SHA256`. Stop if it differs. These alpha files are unsigned and Windows security controls may block them. Checksums verify integrity only.
+
+Run setup as your normal user, or extract the entire ZIP to a fresh folder and open SpeedAZ.exe. Both include the runtime. Close SpeedAZ before installing over an existing copy. Uninstall via Settings → Apps. Both formats share the same local history and retain it after removal. Portable means no installation, with data still stored under your Windows profile.
+
+Target Windows 11 x64 or a compatible serviced Windows 10 x64 edition with .NET 10 support. Setup rejects builds older than 17763. No support claim for every Windows 10 build, ARM or 32-bit Windows. Test interactive wizard and shortcuts, standard-user permissions, DPI, real transfers, upgrade from a previous version and removal on actual target systems before release.
+
+The workflow runs on packaging branch pushes and supports manual dispatch once present on the default branch. It compiles with checksum-pinned Inno Setup 6.7.4. No GitHub release is created.
