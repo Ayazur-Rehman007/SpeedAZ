@@ -1,0 +1,112 @@
+using Microsoft.Data.Sqlite;
+using SpeedAZ.Core;
+
+namespace SpeedAZ.Data;
+
+public readonly record struct Snapshot(Guid Session, DateOnly Day, long Sequence, Usage Bytes);
+public enum Period { Day, Week, Month }
+
+// Owned by one sampling worker. No adapter identifiers are persisted.
+public sealed class History : IDisposable
+{
+    private readonly SqliteConnection connection;
+
+    public History(string path)
+    {
+        connection = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = path, Pooling = false, DefaultTimeout = 2
+        }.ToString());
+        try
+        {
+            connection.Open();
+            using var transaction = connection.BeginTransaction();
+            using var command = connection.CreateCommand();
+            command.Transaction = transaction;
+            command.CommandText = "PRAGMA user_version";
+            switch (Convert.ToInt32(command.ExecuteScalar()))
+            {
+                case 0:
+                    command.CommandText = """
+                        CREATE TABLE usage (
+                          day INTEGER NOT NULL, session TEXT NOT NULL,
+                          sequence INTEGER NOT NULL, received TEXT NOT NULL, sent TEXT NOT NULL,
+                          PRIMARY KEY(day, session)
+                        ) WITHOUT ROWID;
+                        PRAGMA user_version = 1;
+                        """;
+                    command.ExecuteNonQuery();
+                    break;
+                case 1:
+                    break;
+                default:
+                    throw new InvalidDataException("Unsupported SpeedAZ history version.");
+            }
+            transaction.Commit();
+        }
+        catch
+        {
+            connection.Dispose();
+            throw;
+        }
+    }
+
+    public void Save(IEnumerable<Snapshot> snapshots, DateOnly today, int retentionDays)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(retentionDays, 1);
+        using var transaction = connection.BeginTransaction();
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        int cutoff = today.DayNumber - retentionDays + 1;
+        command.CommandText = "DELETE FROM usage WHERE day < $cutoff";
+        command.Parameters.AddWithValue("$cutoff", cutoff);
+        command.ExecuteNonQuery();
+
+        foreach (var sample in snapshots)
+        {
+            if (sample.Day.DayNumber < cutoff) continue;
+            command.CommandText = """
+                INSERT INTO usage(day, session, sequence, received, sent)
+                VALUES ($day, $session, $sequence, $received, $sent)
+                ON CONFLICT(day, session) DO UPDATE SET
+                  sequence = excluded.sequence, received = excluded.received, sent = excluded.sent
+                WHERE excluded.sequence > usage.sequence
+                """;
+            command.Parameters.Clear();
+            command.Parameters.AddWithValue("$day", sample.Day.DayNumber);
+            command.Parameters.AddWithValue("$session", sample.Session);
+            command.Parameters.AddWithValue("$sequence", sample.Sequence);
+            command.Parameters.AddWithValue("$received", sample.Bytes.Download);
+            command.Parameters.AddWithValue("$sent", sample.Bytes.Upload);
+            command.ExecuteNonQuery();
+        }
+        transaction.Commit();
+    }
+
+    public Usage? Read(DateOnly day, Period period)
+    {
+        var start = period switch
+        {
+            Period.Day => day,
+            Period.Week => day.AddDays(-(((int)day.DayOfWeek + 6) % 7)),
+            Period.Month => day.AddDays(1 - day.Day),
+            _ => throw new ArgumentOutOfRangeException(nameof(period))
+        };
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT received, sent FROM usage WHERE day BETWEEN $start AND $end";
+        command.Parameters.AddWithValue("$start", start.DayNumber);
+        command.Parameters.AddWithValue("$end", day.DayNumber);
+        using var reader = command.ExecuteReader();
+        if (!reader.HasRows) return null;
+        // Decimal text preserves unsigned byte counts beyond SQLite's signed INTEGER range.
+        decimal down = 0, up = 0;
+        while (reader.Read())
+        {
+            down += reader.GetDecimal(0);
+            up += reader.GetDecimal(1);
+        }
+        return new Usage(down, up);
+    }
+
+    public void Dispose() => connection.Dispose();
+}
