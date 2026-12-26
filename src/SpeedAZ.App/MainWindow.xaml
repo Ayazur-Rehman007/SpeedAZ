@@ -1,6 +1,6 @@
 <Window x:Class="SpeedAZ.App.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:SpeedAZ.App"
- Title="SpeedAZ" Icon="speedaz.ico" Width="960" Height="805" MinWidth="730" MinHeight="520"
+ Title="SpeedAZ" Icon="speedaz.ico" Width="960" Height="855" MinWidth="730" MinHeight="520"
  FontFamily="Segoe UI" FontSize="14" Background="{DynamicResource Canvas}" Foreground="{DynamicResource Ink}"
  WindowStartupLocation="CenterScreen" UseLayoutRounding="True">
  <DockPanel Margin="24,18">
@@ -65,10 +65,11 @@
        <StackPanel>
         <DockPanel>
          <TextBlock Text="Network activity" FontWeight="SemiBold" FontSize="17"/>
+         <TextBlock Text="{Binding Peak}" Style="{StaticResource Hint}" Margin="14,0,0,0"/>
          <TextBlock Text="↑ Upload" DockPanel.Dock="Right" Foreground="{DynamicResource Up}" Margin="14,0,0,0"/>
          <TextBlock Text="↓ Download" Foreground="{DynamicResource Down}" HorizontalAlignment="Right"/>
         </DockPanel>
-        <local:TrafficChart x:Name="Chart" Height="146" Margin="0,16,3,8"/>
+        <local:TrafficChart x:Name="Chart" Height="146" Margin="0,12,3,6"/>
         <DockPanel>
          <TextBlock Style="{StaticResource Hint}" Text="60 seconds ago"/>
          <TextBlock HorizontalAlignment="Right" Text="Now" Style="{StaticResource Hint}"/>
@@ -154,7 +155,7 @@
         </StackPanel></Border>
         <Border Style="{StaticResource Card}"><StackPanel>
          <TextBlock Text="Advanced network settings" Style="{StaticResource Title}" TextWrapping="Wrap"/>
-         <ComboBox x:Name="Networks" DisplayMemberPath="Name" SelectedValuePath="Id" SelectedValue="{Binding Manual}" AutomationProperties.Name="Adapter"/>
+         <ComboBox x:Name="Networks" DisplayMemberPath="Name" AutomationProperties.Name="Adapter"/>
          <TextBlock Text="Automatic follows one Windows route. A routed VPN takes priority. Only one adapter is counted." TextWrapping="Wrap"/>
         </StackPanel></Border>
        </StackPanel>
