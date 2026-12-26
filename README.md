@@ -15,7 +15,7 @@ dotnet run --project src/SpeedAZ.App -c Release --no-build
 
 Target platforms are Windows 10 and 11 x64 with a compatible .NET 10 Desktop Runtime. Windows editions and builds require validation. Linux can cross-build but cannot run WPF or IP Helper. See [roadmap](ROADMAP.md) and [Apache 2.0 license](LICENSE).
 
-## Desktop preview · 0.2.0 Alpha
+## Desktop preview · 0.2.1 Alpha
 Open SpeedAZ to see the selected Windows route, live speed and 60 seconds of recorded samples. Choose **Settings → Advanced network settings** for a manual adapter. Automatic selection counts one interface. Traffic routed over other connections may be missing. A dash indicates insufficient data. Measured idle traffic can be zero. Rates scale in decimal bytes or bits per second.
 
 Closing the dashboard hides it by default. Double-click the notification icon or launch SpeedAZ again to reopen it. Right-click the icon to pause, resume or **Exit**. Startup at login is opt-in. Settings are stored in `%LOCALAPPDATA%\SpeedAZ\settings.json`. Both packages use this location. For a portable copy, disable startup before moving or deleting the folder.

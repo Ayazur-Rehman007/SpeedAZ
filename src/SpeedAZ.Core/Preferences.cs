@@ -4,7 +4,7 @@ namespace SpeedAZ.Core;
 
 public enum Appearance { System, Dark, Light }
 public enum Layout { Compact, Detailed }
-public enum Corner { BottomRight, BottomLeft, TopRight, TopLeft }
+public enum Corner { BottomRight, BottomLeft, TopRight, TopLeft, BottomCenter, TopCenter }
 
 public sealed record Preferences
 {
@@ -30,12 +30,16 @@ public sealed record Preferences
     public double? Y { get; set; }
     public string Monitor { get; set; } = "";
     public Corner Position { get; set; }
-    public Appearance Theme { get; set; }
+    public Appearance Theme { get; set; } = Appearance.Light;
+    public int OffsetX { get; set; }
+    public int OffsetY { get; set; }
+    public WindowPlacement? Window { get; set; }
     public Layout Mode { get; set; }
     public Guid? Manual { get; set; }
 
     public bool Valid() => RefreshMs is >= 250 and <= 4000 && PingSeconds is >= 3 and <= 300 &&
         TimeoutMs is >= 250 and <= 5000 && Opacity is >= .35 and <= 1 && FontSize is >= 10 and <= 24 &&
+        OffsetX is >= -8192 and <= 8192 && OffsetY is >= -8192 and <= 8192 &&
         Target != null && (Target.Length == 0 || Uri.CheckHostName(Target) != UriHostNameType.Unknown) &&
         Enum.IsDefined(Theme) && Enum.IsDefined(Position) && Enum.IsDefined(Mode);
 

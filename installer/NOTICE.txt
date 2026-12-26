@@ -1,4 +1,4 @@
-SpeedAZ 0.2.0-alpha | Apache-2.0 | See SpeedAZ-LICENSE.txt
+SpeedAZ 0.2.1-alpha | Apache-2.0 | See SpeedAZ-LICENSE.txt
 Source: https://github.com/Ayazur-Rehman007/SpeedAZ
 
 This build includes the .NET desktop runtime and Microsoft.Data.Sqlite (MIT),

@@ -5,8 +5,8 @@ Set-Location "$PSScriptRoot/.."
 $out = Join-Path $PWD 'artifacts'
 if (Test-Path $out) { throw 'Use a fresh checkout without an artifacts directory.' }
 $publish = Join-Path $out 'publish'
-$installer = Join-Path $out 'SpeedAZ-Setup-0.2.0-alpha-win-x64.exe'
-$zip = Join-Path $out 'SpeedAZ-Portable-0.2.0-alpha-win-x64.zip'
+$installer = Join-Path $out 'SpeedAZ-Setup-0.2.1-alpha-win-x64.exe'
+$zip = Join-Path $out 'SpeedAZ-Portable-0.2.1-alpha-win-x64.zip'
 
 dotnet publish src/SpeedAZ.App/SpeedAZ.App.csproj -c Release -r win-x64 --self-contained true -p:PublishTrimmed=false -p:DebugType=None -o $publish
 if ($LASTEXITCODE) { throw 'Self-contained publish failed' }

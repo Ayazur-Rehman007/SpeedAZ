@@ -1,24 +1,42 @@
 <Window x:Class="SpeedAZ.App.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:SpeedAZ.App"
- Title="SpeedAZ" Icon="speedaz.ico" Width="960" Height="855" MinWidth="730" MinHeight="520"
+ Title="SpeedAZ" Icon="speedaz.ico" Width="1000" Height="700" MinWidth="640" MinHeight="480"
  FontFamily="Segoe UI" FontSize="14" Background="{DynamicResource Canvas}" Foreground="{DynamicResource Ink}"
- WindowStartupLocation="CenterScreen" UseLayoutRounding="True">
- <DockPanel Margin="24,18">
-  <DockPanel DockPanel.Dock="Top" Margin="5,0,5,16">
-   <Image Source="speedaz.png" Width="44" Height="44"/>
-   <TextBlock FontSize="24" FontWeight="SemiBold" Margin="12,0,20,0">SpeedAZ</TextBlock>
-   <Button DockPanel.Dock="Right" Click="ToggleMeter" Content="Speed meter"/>
-   <StackPanel VerticalAlignment="Center" Margin="10,0,12,0">
+ WindowStartupLocation="Manual" ResizeMode="CanResize" UseLayoutRounding="True">
+ <WindowChrome.WindowChrome>
+  <WindowChrome CaptionHeight="40" GlassFrameThickness="0" ResizeBorderThickness="6"
+                CornerRadius="0" UseAeroCaptionButtons="False"/>
+ </WindowChrome.WindowChrome>
+ <Border x:Name="WindowFrame" BorderBrush="{DynamicResource Line}" BorderThickness="1">
+ <DockPanel>
+  <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1"
+          Height="47" DockPanel.Dock="Top">
+   <DockPanel Margin="15,5,5,0">
+    <Image Source="speedaz.png" Width="26" Height="26"/>
+    <TextBlock FontSize="16" FontWeight="SemiBold" Margin="9,0,16,0">SpeedAZ</TextBlock>
+    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" WindowChrome.IsHitTestVisibleInChrome="True">
+     <Button x:Name="ThemeButton" Style="{StaticResource CaptionButton}" Click="ToggleTheme" AutomationProperties.Name="Toggle theme"/>
+     <Button Style="{StaticResource CaptionButton}" Click="Minimize" Content="&#xE921;" ToolTip="Minimize" AutomationProperties.Name="Minimize"/>
+     <Button x:Name="MaxButton" Style="{StaticResource CaptionButton}" Click="Maximize" Content="&#xE922;" ToolTip="Maximize" AutomationProperties.Name="Maximize"/>
+     <Button Style="{StaticResource CloseButton}" Click="CloseDashboard" Content="&#xE8BB;" ToolTip="Close" AutomationProperties.Name="Close"/>
+    </StackPanel>
+    <Grid Background="Transparent"/>
+   </DockPanel>
+  </Border>
+  <DockPanel Margin="16,9,16,8">
+  <DockPanel DockPanel.Dock="Top" Margin="5,0,5,6">
+   <Button DockPanel.Dock="Right" Click="ToggleMeter" Content="Speed meter" Padding="13,6"/>
+   <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
     <TextBlock Text="{Binding Connection}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
     <TextBlock Text="{Binding Policy}" Style="{StaticResource Hint}"/>
    </StackPanel>
   </DockPanel>
-  <DockPanel DockPanel.Dock="Bottom" Margin="5,10,5,0">
-   <TextBlock Text="{Binding Status}" Foreground="{DynamicResource Down}" FontWeight="SemiBold"/>
+  <DockPanel DockPanel.Dock="Bottom" Margin="5,4,5,0">
+   <TextBlock Text="{Binding Status}" Foreground="{DynamicResource Connected}" FontWeight="SemiBold"/>
    <Button DockPanel.Dock="Right" Click="About" Padding="12,5" Content="About"/>
    <TextBlock Margin="14,0" Style="{StaticResource Hint}" Text="{Binding Storage}"/>
   </DockPanel>
-  <TabControl x:Name="Pages" Background="Transparent" BorderThickness="0" Padding="0,12,0,0"
+  <TabControl x:Name="Pages" Background="Transparent" BorderThickness="0" Padding="0,4,0,0"
     Foreground="{DynamicResource Ink}">
    <TabItem Header="Overview">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -30,8 +48,8 @@
           <Path Data="M9 1 V17 M2 10 L9 17 L16 10" StrokeThickness="2" Stroke="{DynamicResource Down}" VerticalAlignment="Center"/>
           <TextBlock Text="Download" Margin="9,0"/>
          </StackPanel>
-         <Viewbox Height="43" StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,9,0,0">
-          <TextBlock Text="{Binding Download}" FontSize="32" FontWeight="SemiBold" Foreground="{DynamicResource Down}"/>
+         <Viewbox Height="36" StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,4,0,0">
+          <TextBlock Text="{Binding Download}" FontSize="29" FontWeight="SemiBold" Foreground="{DynamicResource Down}"/>
          </Viewbox>
          <TextBlock Style="{StaticResource Hint}" Text="Live rate"/>
         </StackPanel>
@@ -42,8 +60,8 @@
           <Path Data="M9 17 V1 M2 8 L9 1 L16 8" StrokeThickness="2" Stroke="{DynamicResource Up}" VerticalAlignment="Center"/>
           <TextBlock Text="Upload" Margin="9,0"/>
          </StackPanel>
-         <Viewbox Height="43" StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,9,0,0">
-          <TextBlock Text="{Binding Upload}" FontSize="32" FontWeight="SemiBold" Foreground="{DynamicResource Up}"/>
+         <Viewbox Height="36" StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,4,0,0">
+          <TextBlock Text="{Binding Upload}" FontSize="29" FontWeight="SemiBold" Foreground="{DynamicResource Up}"/>
          </Viewbox>
          <TextBlock Style="{StaticResource Hint}" Text="Live rate"/>
         </StackPanel>
@@ -54,8 +72,8 @@
           <Path Data="M0 10 H4 L8 1 L12 17 L15 10 H20" StrokeThickness="2" Stroke="{DynamicResource Violet}" VerticalAlignment="Center"/>
           <TextBlock Text="Ping" Margin="9,0"/>
          </StackPanel>
-         <Viewbox Height="43" StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,9,0,0">
-          <TextBlock Text="{Binding Ping}" FontSize="32" FontWeight="SemiBold" Foreground="{DynamicResource Violet}"/>
+         <Viewbox Height="36" StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,4,0,0">
+          <TextBlock Text="{Binding Ping}" FontSize="29" FontWeight="SemiBold" Foreground="{DynamicResource Violet}"/>
          </Viewbox>
          <TextBlock Style="{StaticResource Hint}" Text="{Binding Destination}"/>
         </StackPanel>
@@ -76,27 +94,27 @@
         </DockPanel>
        </StackPanel>
       </Border>
-      <TextBlock Text="Recorded usage" Margin="6,12,0,4" FontWeight="SemiBold" FontSize="17"/>
+      <TextBlock Text="Recorded usage" Margin="6,4,0,0" FontWeight="SemiBold" FontSize="17"/>
       <UniformGrid Columns="4">
-       <Border Style="{StaticResource Card}" Padding="13">
+       <Border Style="{StaticResource Card}" Padding="12,9">
         <StackPanel><TextBlock Style="{StaticResource Hint}" Text="Downloaded"/>
          <Viewbox Height="32" StretchDirection="DownOnly" HorizontalAlignment="Left">
           <TextBlock FontWeight="SemiBold" FontSize="21" Text="{Binding Received}"/>
          </Viewbox></StackPanel>
        </Border>
-       <Border Style="{StaticResource Card}" Padding="13">
+       <Border Style="{StaticResource Card}" Padding="12,9">
         <StackPanel><TextBlock Style="{StaticResource Hint}" Text="Uploaded"/>
          <Viewbox Height="32" StretchDirection="DownOnly" HorizontalAlignment="Left">
           <TextBlock FontWeight="SemiBold" FontSize="21" Text="{Binding Sent}"/>
          </Viewbox></StackPanel>
        </Border>
-       <Border Style="{StaticResource Card}" Padding="13">
+       <Border Style="{StaticResource Card}" Padding="12,9">
         <StackPanel><TextBlock Style="{StaticResource Hint}" Text="Today total"/>
          <Viewbox Height="32" StretchDirection="DownOnly" HorizontalAlignment="Left">
           <TextBlock FontWeight="SemiBold" FontSize="21" Text="{Binding Total}"/>
          </Viewbox></StackPanel>
        </Border>
-       <Border Style="{StaticResource Card}" Padding="13">
+       <Border Style="{StaticResource Card}" Padding="12,9">
         <StackPanel><TextBlock Style="{StaticResource Hint}" Text="This session"/>
          <Viewbox Height="32" StretchDirection="DownOnly" HorizontalAlignment="Left">
           <TextBlock FontWeight="SemiBold" FontSize="21" Text="{Binding Session}"/>
@@ -112,7 +130,7 @@
      </StackPanel>
     </ScrollViewer>
    </TabItem>
-   <TabItem Header="History">
+   <TabItem Header="History"><ScrollViewer VerticalScrollBarVisibility="Auto">
     <StackPanel TextElement.Foreground="{DynamicResource Ink}">
      <Border Style="{StaticResource Card}"><StackPanel>
       <TextBlock Style="{StaticResource Title}" Text="Today · Recorded traffic"/>
@@ -126,7 +144,7 @@
       <TextBlock Text="Only monitored intervals are counted. Earlier date browsing is coming in a future milestone." TextWrapping="Wrap" Margin="0,14,0,0"/>
      </StackPanel></Border>
     </StackPanel>
-   </TabItem>
+   </ScrollViewer></TabItem>
    <TabItem Header="Applications">
     <Border Style="{StaticResource Card}" VerticalAlignment="Top">
      <StackPanel TextElement.Foreground="{DynamicResource Ink}">
@@ -137,12 +155,12 @@
    </TabItem>
    <TabItem Header="Settings">
     <DockPanel x:Name="Editor" TextElement.Foreground="{DynamicResource Ink}">
-     <DockPanel DockPanel.Dock="Bottom" Margin="5,10,5,0">
+     <DockPanel DockPanel.Dock="Bottom" Margin="5,4,5,0">
       <Button DockPanel.Dock="Right" Content="Save settings" Click="SaveSettings"/>
       <TextBlock x:Name="Notice" TextWrapping="Wrap"/>
      </DockPanel>
      <ScrollViewer VerticalScrollBarVisibility="Auto">
-      <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <Grid x:Name="SettingsGrid"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
        <StackPanel>
         <Border Style="{StaticResource Card}"><StackPanel>
          <TextBlock Text="Desktop" Style="{StaticResource Title}"/>
@@ -150,7 +168,7 @@
          <CheckBox Content="Close to system tray" IsChecked="{Binding CloseToTray}"/>
          <CheckBox Content="Minimize to system tray" IsChecked="{Binding MinimizeToTray}"/>
          <CheckBox Content="Use bits per second" IsChecked="{Binding Bits}"/>
-         <TextBlock Text="Appearance"/><ComboBox x:Name="ThemeList" SelectedItem="{Binding Theme}" AutomationProperties.Name="Appearance"/>
+         <TextBlock Text="Appearance"/><ComboBox x:Name="ThemeList" DisplayMemberPath="Name" SelectedValuePath="Value" SelectedValue="{Binding Theme}" AutomationProperties.Name="Appearance"/>
          <TextBlock Text="Refresh interval · 250–4000 ms"/><TextBox Text="{Binding RefreshMs, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Refresh interval · 250–4000 ms"/>
         </StackPanel></Border>
         <Border Style="{StaticResource Card}"><StackPanel>
@@ -159,12 +177,17 @@
          <TextBlock Text="Automatic follows one Windows route. A routed VPN takes priority. Only one adapter is counted." TextWrapping="Wrap"/>
         </StackPanel></Border>
        </StackPanel>
-       <StackPanel Grid.Column="1">
+       <StackPanel x:Name="OverlaySettings" Grid.Column="1">
         <Border Style="{StaticResource Card}"><StackPanel>
          <TextBlock Text="Speed meter and widget" Style="{StaticResource Title}"/>
          <CheckBox Content="Taskbar-aligned meter" IsChecked="{Binding Meter}"/>
          <TextBlock Text="Meter display"/><ComboBox x:Name="MonitorList" SelectedItem="{Binding Monitor}" AutomationProperties.Name="Meter display"/>
-         <TextBlock Text="Meter corner"/><ComboBox x:Name="PositionList" SelectedItem="{Binding Position}" AutomationProperties.Name="Meter corner"/>
+         <TextBlock Text="Meter alignment"/><ComboBox x:Name="PositionList" SelectedItem="{Binding Position}" AutomationProperties.Name="Meter alignment"/>
+         <TextBlock Text="Horizontal offset · logical pixels"/>
+         <TextBox Text="{Binding OffsetX, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Horizontal offset"/>
+         <TextBlock Text="Vertical offset · logical pixels"/>
+         <TextBox Text="{Binding OffsetY, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Vertical offset"/>
+         <TextBlock Text="The meter stays aligned. Drag the floating widget, or right-click the meter to switch modes." TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
          <CheckBox Content="Floating widget" IsChecked="{Binding Widget}"/>
          <TextBlock Text="Widget layout"/><ComboBox x:Name="ModeList" SelectedItem="{Binding Mode}" AutomationProperties.Name="Widget layout"/>
          <CheckBox Content="Keep widget on top" IsChecked="{Binding Topmost}"/>
@@ -190,4 +213,6 @@
    </TabItem>
   </TabControl>
  </DockPanel>
+ </DockPanel>
+ </Border>
 </Window>

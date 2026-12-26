@@ -28,6 +28,11 @@ function Test-SpeedAZLaunch([string]$folder) {
     if ($runtime.FileName -ne [IO.Path]::GetFullPath("$folder/coreclr.dll")) { throw 'Unexpected runtime path' }
     Start-Sleep -Seconds 3
     if ($folder -eq $installed) {
+        & powershell.exe -NoProfile -File "$PSScriptRoot/window-smoke.ps1" -WindowHandle ($app.MainWindowHandle.ToInt64()) -Settings "$data/settings.json"
+        if ($LASTEXITCODE) { throw 'Desktop UI automation failed' }
+        $app.Refresh()
+    }
+    if ($folder -eq $portable) {
         Add-Type -AssemblyName System.Drawing
         Add-Type @'
 using System;
@@ -38,18 +43,22 @@ public static class WindowCapture {
     [StructLayout(LayoutKind.Sequential)] public struct Bounds { public int Left, Top, Right, Bottom; }
 }
 '@
-        $bounds = New-Object WindowCapture+Bounds
-        [void][WindowCapture]::GetWindowRect($app.MainWindowHandle, [ref]$bounds)
-        $bitmap = [Drawing.Bitmap]::new($bounds.Right-$bounds.Left, $bounds.Bottom-$bounds.Top)
-        $graphics = [Drawing.Graphics]::FromImage($bitmap)
-        $device = $graphics.GetHdc()
-        $captured = [WindowCapture]::PrintWindow($app.MainWindowHandle, $device, 2)
-        $graphics.ReleaseHdc($device)
-        $graphics.Dispose()
-        if ($captured) { $bitmap.Save("$out/dashboard.png", [Drawing.Imaging.ImageFormat]::Png) }
-        $bitmap.Dispose()
     }
-    if (!$app.CloseMainWindow()) { throw 'Could not request close to tray' }
+    $imageName = if ($folder -eq $installed) { "dark.png" } else { "dashboard.png" }
+    $bounds = New-Object WindowCapture+Bounds
+    [void][WindowCapture]::GetWindowRect($app.MainWindowHandle, [ref]$bounds)
+    $bitmap = [Drawing.Bitmap]::new($bounds.Right-$bounds.Left, $bounds.Bottom-$bounds.Top)
+    $graphics = [Drawing.Graphics]::FromImage($bitmap)
+    $device = $graphics.GetHdc()
+    $captured = [WindowCapture]::PrintWindow($app.MainWindowHandle, $device, 2)
+    $graphics.ReleaseHdc($device)
+    $graphics.Dispose()
+    if ($captured) { $bitmap.Save("$out/$imageName", [Drawing.Imaging.ImageFormat]::Png) }
+    $bitmap.Dispose()
+    if ($folder -eq $installed) {
+        & powershell.exe -NoProfile -File "$PSScriptRoot/window-smoke.ps1" -WindowHandle ($app.MainWindowHandle.ToInt64()) -CloseOnly
+        if ($LASTEXITCODE) { throw 'Close button failed' }
+    } elseif (!$app.CloseMainWindow()) { throw 'Could not request close to tray' }
     Start-Sleep -Seconds 2
     $app.Refresh()
     if ($app.HasExited -or $app.MainWindowHandle -ne 0) { throw 'Close did not hide dashboard' }
@@ -83,7 +92,7 @@ foreach ($line in Get-Content "$out/SHA256SUMS.txt") {
     if ((Get-FileHash "$out/$name").Hash -ne $digest) { throw "Checksum failed: $name" }
 }
 $portable = Join-Path $env:RUNNER_TEMP 'Portable SpeedAZ'
-[IO.Compression.ZipFile]::ExtractToDirectory("$out/SpeedAZ-Portable-0.2.0-alpha-win-x64.zip", $portable)
+[IO.Compression.ZipFile]::ExtractToDirectory("$out/SpeedAZ-Portable-0.2.1-alpha-win-x64.zip", $portable)
 foreach ($file in Get-ChildItem "$out/publish" -File -Recurse) {
     $relative = [IO.Path]::GetRelativePath("$out/publish", $file.FullName)
     if ((Get-FileHash $file.FullName).Hash -ne (Get-FileHash "$portable/$relative").Hash) {
@@ -93,12 +102,16 @@ foreach ($file in Get-ChildItem "$out/publish" -File -Recurse) {
 Test-SpeedAZLaunch $portable
 '{"Theme":1,"CloseToTray":true,"Meter":true}' | Set-Content "$data/settings.json"
 $settingsHash = (Get-FileHash "$data/settings.json").Hash
-$setup = "$out/SpeedAZ-Setup-0.2.0-alpha-win-x64.exe"
+$setup = "$out/SpeedAZ-Setup-0.2.1-alpha-win-x64.exe"
 Invoke-SpeedAZSetup $setup '/TASKS=desktopicon'
 if (!(Test-Path $registration) -or !(Test-Path $shortcut) -or !(Test-Path $desktop)) {
     throw 'Missing uninstall registration or shortcuts'
 }
+if ((Get-FileHash "$data/settings.json").Hash -ne $settingsHash) { throw 'Installer modified user preferences' }
 Test-SpeedAZLaunch $installed
+$persisted = Get-Content "$data/settings.json" -Raw | ConvertFrom-Json
+if (!$persisted.Window -or $persisted.Theme -ne 1 -or !$persisted.CloseToTray) { throw 'Placement or upgraded preferences missing' }
+$settingsHash = (Get-FileHash "$data/settings.json").Hash
 $before = (Get-FileHash "$data/usage.db").Hash
 Invoke-SpeedAZSetup $setup '/TASKS=desktopicon'
 if ((Get-FileHash "$data/usage.db").Hash -ne $before) { throw 'History changed during reinstall' }
