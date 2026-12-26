@@ -42,7 +42,7 @@ function Test-SpeedAZLaunch([string]$folder) {
 using System;
 using System.Runtime.InteropServices;
 public static class WindowCapture {
-    [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindow(string cls, string title);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindow(IntPtr cls, string title);
     [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr hwnd, IntPtr dc, uint flags);
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hwnd, out Bounds rect);
     [StructLayout(LayoutKind.Sequential)] public struct Bounds { public int Left, Top, Right, Bottom; }
@@ -61,7 +61,7 @@ public static class WindowCapture {
     if ($captured) { $bitmap.Save("$out/$imageName", [Drawing.Imaging.ImageFormat]::Png) }
     $bitmap.Dispose()
     if ($folder -eq $installed) {
-        $widget = [WindowCapture]::FindWindow($null, 'SpeedAZ meter')
+        $widget = [WindowCapture]::FindWindow([IntPtr]::Zero, 'SpeedAZ meter')
         if ($widget -eq [IntPtr]::Zero) { throw 'Missing floating widget' }
         [void][WindowCapture]::GetWindowRect($widget, [ref]$bounds)
         $bitmap = [Drawing.Bitmap]::new($bounds.Right-$bounds.Left, $bounds.Bottom-$bounds.Top)
@@ -118,7 +118,7 @@ foreach ($file in Get-ChildItem "$out/publish" -File -Recurse) {
     }
 }
 Test-SpeedAZLaunch $portable
-'{"Theme":1,"CloseToTray":true,"Meter":false,"Widget":true,"Mode":1,"OffsetX":15}' | Set-Content "$data/settings.json"
+'{"Theme":1,"CloseToTray":true,"Meter":false,"Widget":true,"HideFullscreen":false,"Mode":1,"OffsetX":15}' | Set-Content "$data/settings.json"
 $settingsHash = (Get-FileHash "$data/settings.json").Hash
 $setup = "$out/SpeedAZ-Setup-win-x64.exe"
 function Wait-Dashboard([Diagnostics.Process]$process) {
