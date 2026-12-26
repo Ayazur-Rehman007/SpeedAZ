@@ -20,7 +20,9 @@ Open SpeedAZ to see the selected Windows route, live speed and 60 seconds of rec
 
 Closing the dashboard hides it by default. Double-click the notification icon or launch SpeedAZ again to reopen it. Right-click the icon to pause, resume or **Exit**. Startup at login is opt-in. Settings are stored in `%LOCALAPPDATA%\SpeedAZ\settings.json`. Both packages use this location. For a portable copy, disable startup before moving or deleting the folder.
 
-The taskbar meter floats inside the monitor work area. It never modifies Explorer. Right-click an overlay for settings or double-click to return to Overview. The separate widget supports dragging, position locking and compact or detailed views.
+New profiles start in Light mode. The title-bar moon or sun toggles modes immediately. Settings also offers Follow Windows system theme. Drag the title bar to move the dashboard or double-click it to maximize or restore. Normal exit saves window placement for the next launch.
+
+The taskbar meter stays inside the selected monitor’s work area, away from the notification area. Choose alignment and logical-pixel offsets in Settings. If no free space remains beside the dashboard, the meter hides until space is available again. Right-click it and choose **Switch to draggable widget** for free placement. The widget menu lets you lock, unlock, reset, change layout or return to taskbar alignment. Double-click either overlay to reopen Overview.
 
 By default SpeedAZ sends ICMP to the selected route's gateway about every ten seconds when available. Disable this in Settings or explicitly enter a custom host. A custom target may contact an internet service and use DNS. Blocked ICMP does not prove a connection is down.
 
