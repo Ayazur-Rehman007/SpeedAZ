@@ -27,8 +27,48 @@ function Test-SpeedAZLaunch([string]$folder) {
     $runtime = $app.Modules | Where-Object ModuleName -eq 'coreclr.dll'
     if ($runtime.FileName -ne [IO.Path]::GetFullPath("$folder/coreclr.dll")) { throw 'Unexpected runtime path' }
     Start-Sleep -Seconds 3
-    if (!$app.CloseMainWindow() -or !$app.WaitForExit(20000) -or $app.ExitCode -ne 0) {
-        throw 'Application failed to close cleanly'
+    if ($folder -eq $installed) {
+        Add-Type -AssemblyName System.Drawing
+        Add-Type @'
+using System;
+using System.Runtime.InteropServices;
+public static class WindowCapture {
+    [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr hwnd, IntPtr dc, uint flags);
+    [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hwnd, out Bounds rect);
+    [StructLayout(LayoutKind.Sequential)] public struct Bounds { public int Left, Top, Right, Bottom; }
+}
+'@
+        $bounds = New-Object WindowCapture+Bounds
+        [void][WindowCapture]::GetWindowRect($app.MainWindowHandle, [ref]$bounds)
+        $bitmap = [Drawing.Bitmap]::new($bounds.Right-$bounds.Left, $bounds.Bottom-$bounds.Top)
+        $graphics = [Drawing.Graphics]::FromImage($bitmap)
+        $device = $graphics.GetHdc()
+        $captured = [WindowCapture]::PrintWindow($app.MainWindowHandle, $device, 2)
+        $graphics.ReleaseHdc($device)
+        $graphics.Dispose()
+        if ($captured) { $bitmap.Save("$out/dashboard.png", [Drawing.Imaging.ImageFormat]::Png) }
+        $bitmap.Dispose()
+    }
+    if (!$app.CloseMainWindow()) { throw 'Could not request close to tray' }
+    Start-Sleep -Seconds 2
+    $app.Refresh()
+    if ($app.HasExited -or $app.MainWindowHandle -ne 0) { throw 'Close did not hide dashboard' }
+    $initial = $app.TotalProcessorTime.TotalMilliseconds
+    $lastWrite = (Get-Item "$data/usage.db").LastWriteTimeUtc
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    Start-Sleep -Seconds 13
+    $app.Refresh()
+    $percent = 100 * ($app.TotalProcessorTime.TotalMilliseconds - $initial) / $clock.Elapsed.TotalMilliseconds / [Environment]::ProcessorCount
+    Write-Host ('Hidden for 13s: CPU {0:N2}% of host, working set {1:N1} MiB, private {2:N1} MiB' -f $percent, ($app.WorkingSet64/1MB), ($app.PrivateMemorySize64/1MB))
+    if ((Get-Item "$data/usage.db").LastWriteTimeUtc -le $lastWrite) { throw 'Background history did not advance' }
+    $again = Start-Process "$folder/SpeedAZ.exe" -PassThru
+    if (!$again.WaitForExit(15000) -or $again.ExitCode -ne 0) { throw 'Duplicate instance survived' }
+    Start-Sleep -Seconds 2
+    $app.Refresh()
+    if ($app.MainWindowTitle -ne 'SpeedAZ') { throw 'Second launch did not reactivate dashboard' }
+    $exitRequest = Start-Process "$folder/SpeedAZ.exe" -ArgumentList '--exit' -PassThru
+    if (!$exitRequest.WaitForExit(10000) -or !$app.WaitForExit(20000) -or $app.ExitCode -ne 0) {
+        throw 'Explicit exit failed'
     }
     Write-Host "Verified dashboard, bundled CLR, SQLite and clean exit: $folder"
 }
@@ -43,7 +83,7 @@ foreach ($line in Get-Content "$out/SHA256SUMS.txt") {
     if ((Get-FileHash "$out/$name").Hash -ne $digest) { throw "Checksum failed: $name" }
 }
 $portable = Join-Path $env:RUNNER_TEMP 'Portable SpeedAZ'
-[IO.Compression.ZipFile]::ExtractToDirectory("$out/SpeedAZ-Portable-0.1.0-alpha-win-x64.zip", $portable)
+[IO.Compression.ZipFile]::ExtractToDirectory("$out/SpeedAZ-Portable-0.2.0-alpha-win-x64.zip", $portable)
 foreach ($file in Get-ChildItem "$out/publish" -File -Recurse) {
     $relative = [IO.Path]::GetRelativePath("$out/publish", $file.FullName)
     if ((Get-FileHash $file.FullName).Hash -ne (Get-FileHash "$portable/$relative").Hash) {
@@ -51,7 +91,9 @@ foreach ($file in Get-ChildItem "$out/publish" -File -Recurse) {
     }
 }
 Test-SpeedAZLaunch $portable
-$setup = "$out/SpeedAZ-Setup-0.1.0-alpha-win-x64.exe"
+'{"Theme":1,"CloseToTray":true,"Meter":true}' | Set-Content "$data/settings.json"
+$settingsHash = (Get-FileHash "$data/settings.json").Hash
+$setup = "$out/SpeedAZ-Setup-0.2.0-alpha-win-x64.exe"
 Invoke-SpeedAZSetup $setup '/TASKS=desktopicon'
 if (!(Test-Path $registration) -or !(Test-Path $shortcut) -or !(Test-Path $desktop)) {
     throw 'Missing uninstall registration or shortcuts'
@@ -65,4 +107,5 @@ if ((Test-Path "$installed/SpeedAZ.exe") -or (Test-Path $registration) -or (Test
     throw 'Incomplete uninstall'
 }
 if ((Get-FileHash "$data/usage.db").Hash -ne $before) { throw 'History changed during uninstall' }
+if ((Get-FileHash "$data/settings.json").Hash -ne $settingsHash) { throw 'User settings changed during upgrade or uninstall' }
 Write-Host 'Verified ZIP, hashes, shortcuts, registration, reinstall, uninstall and retained history'

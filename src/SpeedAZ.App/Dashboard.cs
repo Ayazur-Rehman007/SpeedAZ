@@ -5,82 +5,92 @@ using SpeedAZ.Network;
 
 namespace SpeedAZ.App;
 
-public sealed class Dashboard : INotifyPropertyChanged
+internal sealed class Dashboard(Preferences options) : INotifyPropertyChanged
 {
     private readonly Dispatcher dispatcher = Dispatcher.CurrentDispatcher;
-    private volatile Selection selection = new(null);
-    private Rates? rates;
+    private volatile Request request = new(options, false, 0);
+    private Frame? frame;
+    private Frame? queued;
+    private readonly Queue<(TimeSpan Time, Rates? Rates)> points = new();
     public event PropertyChangedEventHandler? PropertyChanged;
-    public Adapter[] Adapters { get; private set; } = [];
-    public Adapter? Selected
+    public event Action? Sampled;
+    public Preferences Options => request.Options;
+    public bool Paused => request.Paused;
+    public Adapter[] Adapters => frame?.Choices ?? [];
+    public IEnumerable<(TimeSpan Time, Rates? Rates)> Points => points;
+    private Rates? Speed => Paused ? null : frame?.Reading.Speed;
+    public string Download => Display.Rate(Speed?.Download, Options.Bits);
+    public string Upload => Display.Rate(Speed?.Upload, Options.Bits);
+    public string Received => Display.Amount(frame?.Today?.Download);
+    public string Sent => Display.Amount(frame?.Today?.Upload);
+    public string Total => Display.Amount(frame?.Today?.Total);
+    public string Session => Display.Amount(frame?.Session?.Total);
+    public string SessionDetail => $"↓ {Display.Amount(frame?.Session?.Download)}    ↑ {Display.Amount(frame?.Session?.Upload)}";
+    public string Storage => frame?.StorageError == true ? "History unavailable · check local storage" : "";
+    public string Connection => frame?.Active is { } adapter &&
+        (Paused || frame.Reading.State is not (Quality.Disconnected or Quality.ReadError)) ?
+        $"{Kind(adapter.Kind)} connected  ·  {adapter.Name}" : "No active connection";
+    public string Policy => Options.Manual != null ? "Manual selection" :
+        frame?.Multiple == true ? "Multiple routes · measuring one interface" : "Automatic selection";
+    public string Status => Paused ? "Paused" : frame?.Reading.State switch
     {
-        get => selection.Adapter;
-        set
-        {
-            if (value == null || value == Selected) return;
-            selection = new(value);
-            rates = null;
-            Status = "Waiting for samples";
-            Notify();
-        }
-    }
-
-    public string Status { get; private set; } = "Finding adapters";
-    public string Storage { get; private set; } = "";
-    public string Download => Speed(rates?.Download);
-    public string Upload => Speed(rates?.Upload);
-    public string Today { get; private set; } = "—";
-    public string Session { get; private set; } = "—";
-
-    private static string Speed(double? bytes) => bytes is double value
-        ? value < 1250 ? $"{value:N0} B/s" : $"{Units.Mbps(value):N2} Mbps"
-        : "—";
-
-    private static string Amount(decimal bytes) => bytes switch
+        Quality.Live => "Monitoring",
+        Quality.Disconnected => "Disconnected",
+        Quality.ReadError => "Read error · retrying",
+        Quality.Reset => "Counter reset",
+        Quality.Gap or Quality.InvalidTime => "Sampling gap",
+        Quality.Switched => "Interface changed",
+        _ => "Sampling"
+    };
+    private static string Kind(AdapterKind kind) => kind switch
     {
-        >= 1_000_000_000 => $"{Units.GB(bytes):N2} GB",
-        >= 10_000 => $"{Units.MB(bytes):N2} MB",
-        _ => $"{bytes:N0} B"
+        AdapterKind.WiFi => "Wi-Fi",
+        AdapterKind.VpnOrTunnel => "VPN / tunnel",
+        _ => kind.ToString()
     };
 
-    private static string Summary(Usage? usage) => usage is Usage u
-        ? $"↓ {Amount(u.Download)}    ↑ {Amount(u.Upload)}    Total {Amount(u.Total)}" : "—";
-
-    private void Notify() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));
-
-    private void Apply(Frame frame)
+    public string Destination => !Options.PingEnabled ? "ICMP disabled" :
+        Options.Target.Length == 0 ? "Local gateway" : $"Custom · {Options.Target}";
+    public string Ping => !Options.PingEnabled ? "Off" : Paused ? "—" : frame?.Ping?.Last switch
     {
-        if (!ReferenceEquals(selection, frame.Selection)) return;
-        var list = frame.Choices;
-        if (Selected is { } current && !list.Contains(current))
-            list = [current, .. list.Where(a => a.Id != current.Id)];
-        if (!Adapters.SequenceEqual(list)) Adapters = list;
-        Today = Summary(frame.Today);
-        Session = Summary(frame.Session);
-        Storage = frame.StorageError ? "History unavailable · check local storage or other instances" : "";
-        if (Selected == null && list.Length > 0)
-        {
-            Selected = list[0];
-            return;
-        }
+        { State: ProbeState.Timeout } => "Timeout",
+        { Milliseconds: 0 } => "<1 ms",
+        { Milliseconds: long ms } => $"{ms} ms",
+        _ => "Unavailable"
+    };
 
-        rates = frame.Reading.Speed;
-        Status = frame.Reading.State switch
-        {
-            Quality.Live => "Connected · live",
-            Quality.Disconnected => Selected == null ? "No active adapter" : "Disconnected · waiting for reconnect",
-            Quality.ReadError => "Adapter unavailable · retrying",
-            Quality.Reset => "Counter reset · resampling",
-            Quality.Gap or Quality.InvalidTime => "Sampling interrupted · resuming",
-            Quality.Switched => "Adapter changed · sampling",
-            _ => "Connected · sampling"
-        };
+    public string Statistics => frame?.Ping is { } p ?
+        $"Avg {Ms(p.Average)}    Min {Ms(p.Minimum)}    Max {Ms(p.Maximum)}    Jitter {Ms(p.Jitter)}    Loss {(p.Loss is double loss ? $"{loss:0.#}%" : "—")}" :
+        "Waiting for latency samples";
+    private static string Ms(double? n) => n.HasValue ? $"{n:0.#} ms" : "—";
+
+    public void Configure(Preferences value, bool paused)
+    {
+        bool reset = paused != Paused || value.Manual != Options.Manual;
+        request = new(value, paused, request.Generation + (reset ? 1 : 0));
+        if (reset && frame != null) frame = frame with { Reading = new(Quality.Baseline), Ping = null };
         Notify();
     }
 
-    public Task<bool> MonitorAsync(CancellationToken token)
+    private void Notify() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));
+
+    private void Publish(Frame latest)
     {
-        var worker = new MonitorWorker(() => selection, frame => dispatcher.InvokeAsync(() => Apply(frame)).Task);
-        return Task.Run(() => worker.RunAsync(token));
+        // Keep sampling even if the dispatcher is busy. Only the newest frame needs painting.
+        if (Interlocked.Exchange(ref queued, latest) != null) return;
+        dispatcher.InvokeAsync(() =>
+        {
+            var next = Interlocked.Exchange(ref queued, null)!;
+            if (next.Request.Generation != request.Generation) return;
+            frame = next;
+            points.Enqueue((next.At, Speed));
+            while (points.Count > 241 || (next.At - points.Peek().Time).TotalSeconds > 60)
+                points.Dequeue();
+            Notify();
+            Sampled?.Invoke();
+        });
     }
+
+    public Task<bool> MonitorAsync(CancellationToken token) =>
+        Task.Run(() => new MonitorWorker(() => request, Publish).RunAsync(token));
 }
