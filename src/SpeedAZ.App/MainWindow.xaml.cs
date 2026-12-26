@@ -53,6 +53,12 @@ public partial class MainWindow : Window
             pause.Text = dashboard.Paused ? "Resume monitoring" : "Pause monitoring";
         };
         menu.Items.Add("Settings", null, (_, _) => OpenSettings());
+        menu.Items.Add("Check for updates", null, async (_, _) =>
+        {
+            OpenSettings();
+            await Dispatcher.InvokeAsync(() => UpdateCard.BringIntoView());
+            await CheckAsync();
+        });
         menu.Items.Add("About SpeedAZ", null, (_, _) => About(this, new()));
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Exit", null, (_, _) => ExitApplication());
@@ -96,6 +102,7 @@ public partial class MainWindow : Window
         if (!background) Show();
         RefreshOverlays();
         monitoring = dashboard.MonitorAsync(shutdown.Token);
+        InitializeUpdates();
     }
 
     internal void OpenDashboard()
@@ -165,9 +172,11 @@ public partial class MainWindow : Window
 
     private void Apply(Preferences value)
     {
+        bool channelChanged = value.IncludePreviews != Options.IncludePreviews;
         bool themeChanged = value.Theme != Options.Theme;
         value.Save(SettingsPath);
         dashboard.Configure(value, dashboard.Paused);
+        if (channelChanged) ResetUpdateChannel();
         if (themeChanged) SetTheme();
         RefreshOverlays();
         if (Editor.DataContext is Preferences edited)
@@ -257,7 +266,7 @@ public partial class MainWindow : Window
                 Children =
                 {
                     new Image { Source = Icon, Height = 70 },
-                    new TextBlock { Text = "SpeedAZ  0.2.1 Alpha", FontSize = 22, Margin = new Thickness(0,16,0,10) },
+                    new TextBlock { Text = "SpeedAZ  0.3.0 Alpha", FontSize = 22, Margin = new Thickness(0,16,0,10) },
                     new TextBlock { Text = "Local interface monitoring · Apache 2.0\nOnly active monitoring intervals count.\nNo telemetry or packet inspection.", TextWrapping = TextWrapping.Wrap }
                 }
             }
@@ -283,11 +292,16 @@ public partial class MainWindow : Window
         else ExitApplication();
     }
 
-    internal async void ExitApplication()
+    internal async void ExitApplication() => await StopAsync();
+
+    private async Task StopAsync(Action? install = null)
     {
         if (stopping) return;
         RememberBounds();
+        bool savedSettings = true;
         stopping = true;
+        updateTimer.Stop();
+        operation?.Cancel();
         SystemEvents.DisplaySettingsChanged -= DisplaysChanged;
         if (normalBounds != null)
         {
@@ -295,6 +309,7 @@ public partial class MainWindow : Window
             try { saved.Save(SettingsPath); }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
+                savedSettings = false;
                 MessageBox.Show("Could not save window placement.", "SpeedAZ");
             }
         }
@@ -304,12 +319,26 @@ public partial class MainWindow : Window
         meter?.Close();
         widget?.Close();
         await Task.Yield();
-        if (monitoring != null && !await monitoring)
+        bool savedHistory = monitoring == null || await monitoring;
+        if (!savedHistory)
             MessageBox.Show("History could not be saved. Recent usage may be missing.", "SpeedAZ");
+        updates.Dispose();
         shutdown.Dispose();
         tray.Dispose();
         menu.Dispose();
         icon.Dispose();
+        if (install != null)
+        {
+            if (savedSettings && savedHistory)
+            {
+                try { install(); }
+                catch (Exception e) when (e is Win32Exception or IOException or InvalidOperationException or UnauthorizedAccessException)
+                {
+                    MessageBox.Show("Setup did not start. Reopen SpeedAZ to retry.", "SpeedAZ");
+                }
+            }
+            else MessageBox.Show("Update cancelled because local data could not be saved.", "SpeedAZ");
+        }
         closing = true;
         Application.Current.Shutdown();
     }
