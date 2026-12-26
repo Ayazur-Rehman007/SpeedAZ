@@ -8,6 +8,10 @@
     <ProjectReference Include="..\SpeedAZ.Data\SpeedAZ.Data.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\SpeedAZ.Infrastructure\SpeedAZ.Infrastructure.csproj" />
+  </ItemGroup>
+
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <AssemblyName>SpeedAZ</AssemblyName>

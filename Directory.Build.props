@@ -7,7 +7,7 @@
     <Deterministic>true</Deterministic>
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
 
-    <Version>0.2.1-alpha</Version>
+    <Version>0.3.0-alpha</Version>
     <Authors>SpeedAZ Contributors</Authors>
     <Company>SpeedAZ</Company>
     <Product>SpeedAZ</Product>

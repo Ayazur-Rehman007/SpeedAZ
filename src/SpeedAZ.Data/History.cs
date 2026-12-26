@@ -20,6 +20,7 @@ public sealed class History : IDisposable
         try
         {
             connection.Open();
+            BackupBeforeMigration(path);
             using var transaction = connection.BeginTransaction();
             using var command = connection.CreateCommand();
             command.Transaction = transaction;
@@ -49,6 +50,33 @@ public sealed class History : IDisposable
             connection.Dispose();
             throw;
         }
+    }
+
+    private void BackupBeforeMigration(string path)
+    {
+        using var inspect = connection.CreateCommand();
+        inspect.CommandText = "PRAGMA user_version";
+        if (Convert.ToInt32(inspect.ExecuteScalar()) != 0) return;
+        inspect.CommandText = "SELECT count(*) FROM sqlite_master";
+        if (Convert.ToInt64(inspect.ExecuteScalar()) == 0) return;
+
+        // Snapshot SQLite (including any WAL) before changing a populated v0 database.
+        string temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            using (var backup = new SqliteConnection(new SqliteConnectionStringBuilder
+                   { DataSource = temporary, Pooling = false }.ToString()))
+            {
+                backup.Open();
+                connection.BackupDatabase(backup);
+                using var check = backup.CreateCommand();
+                check.CommandText = "PRAGMA quick_check";
+                if (!Equals("ok", check.ExecuteScalar()))
+                    throw new InvalidDataException("History backup failed its integrity check.");
+            }
+            File.Move(temporary, path + ".before-v1", true);
+        }
+        finally { File.Delete(temporary); }
     }
 
     public void Save(IEnumerable<Snapshot> snapshots, DateOnly today, int retentionDays)

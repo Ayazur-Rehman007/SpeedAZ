@@ -28,3 +28,9 @@ Closes #
 ## Additional Information
 
 Provide screenshots or relevant technical details if applicable.
+
+## Distribution impact
+
+- [ ] Describe settings and history compatibility, if affected.
+- [ ] Include Windows test evidence for installer or updater changes.
+- [ ] Identify any new external requests or dependencies.

@@ -8,6 +8,8 @@ public enum Corner { BottomRight, BottomLeft, TopRight, TopLeft, BottomCenter, T
 
 public sealed record Preferences
 {
+    public bool AutomaticUpdates { get; set; }
+    public bool IncludePreviews { get; set; }
     public bool StartAtLogin { get; set; }
     public bool CloseToTray { get; set; } = true;
     public bool MinimizeToTray { get; set; }
