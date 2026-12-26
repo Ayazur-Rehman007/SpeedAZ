@@ -23,18 +23,7 @@ public sealed record Adapter(string Name, Guid Id)
         var row = new InterfaceRow { Luid = luid };
         error = GetIfEntry2(ref row);
         if (error != 0) throw new Win32Exception((int)error);
-        return row.Status == 1 ? new Counters(row.InOctets, row.OutOctets) : null;
-    }
-
-    // Windows SDK netioapi.h MIB_IF_ROW2, default 8-byte packing.
-    // Reserve the complete native buffer including the unused trailing counters.
-    [StructLayout(LayoutKind.Explicit, Size = 1344)]
-    private struct InterfaceRow
-    {
-        [FieldOffset(0)] public ulong Luid;
-        [FieldOffset(1148)] public uint Status;
-        [FieldOffset(1200)] public ulong InOctets;
-        [FieldOffset(1272)] public ulong OutOctets;
+        return row.Status == OperationalStatus.Up ? new Counters(row.InOctets, row.OutOctets) : null;
     }
 
     [DllImport("iphlpapi.dll")]
