@@ -16,7 +16,7 @@ on:
         type: boolean
         default: false
   push:
-    branches: [feature/windows-packaging, feature/desktop-experience, feature/window-controls-and-themes, feature/public-distribution-and-updates, feature/distribution-validation]
+    branches: [feature/windows-packaging, feature/desktop-experience, feature/window-controls-and-themes, feature/public-distribution-and-updates, feature/distribution-validation, feature/premium-ui-ux]
     paths:
       - '.github/workflows/package.yml'
       - 'installer/**'
@@ -49,7 +49,7 @@ jobs:
       - name: Check out previous merged implementation for upgrade testing
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          ref: 380e9145b435909597c4e4dd7bfb0a032c4ac735
+          ref: a22730bb072d09e5dde347a492152b3e9feeefea
           path: previous
           persist-credentials: false
       - run: dotnet restore SpeedAZ.sln
@@ -121,6 +121,20 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           path: artifacts/widget.png
+          archive: false
+          retention-days: 3
+          if-no-files-found: error
+      - name: Upload Usage.png
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          path: artifacts/Usage.png
+          archive: false
+          retention-days: 3
+          if-no-files-found: error
+      - name: Upload Settings.png
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          path: artifacts/Settings.png
           archive: false
           retention-days: 3
           if-no-files-found: error

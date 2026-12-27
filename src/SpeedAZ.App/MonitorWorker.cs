@@ -9,7 +9,7 @@ namespace SpeedAZ.App;
 
 internal sealed record Request(Preferences Options, bool Paused, int Generation);
 internal sealed record Frame(Request Request, Adapter[] Choices, Adapter? Active, bool Multiple,
-    Reading Reading, Usage? Today, Usage? Session, bool StorageError, Latency? Ping, TimeSpan At);
+    Reading Reading, Usage? Today, Usage? Session, bool StorageError, Latency? Ping, TimeSpan At, DateTimeOffset Timestamp);
 
 internal sealed class MonitorWorker(Func<Request> selection, Action<Frame> publish)
 {
@@ -25,12 +25,13 @@ internal sealed class MonitorWorker(Func<Request> selection, Action<Frame> publi
     private LatencyWindow window = new();
     private Latency? latency;
 
+    public static int? RetentionOverride { get; } = int.TryParse(Environment.GetEnvironmentVariable("SPEEDAZ_RETENTION_DAYS"), out int n)
+        && n is >= 1 and <= 3650 ? n : null;
+
     public async Task<bool> RunAsync(CancellationToken token)
     {
         var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SpeedAZ");
-        int days = int.TryParse(Environment.GetEnvironmentVariable("SPEEDAZ_RETENTION_DAYS"), out int n)
-            && n is >= 1 and <= 3650 ? n : 90;
-        using var recorder = new UsageRecorder(directory, days);
+        using var recorder = new UsageRecorder(directory, RetentionOverride ?? selection().Options.RetentionDays);
         try
         {
             while (!token.IsCancellationRequested)
@@ -79,6 +80,7 @@ internal sealed class MonitorWorker(Func<Request> selection, Action<Frame> publi
             reading = new(Quality.ReadError);
         }
 
+        var timestamp = DateTimeOffset.Now;
         previous = request;
         if (request.Generation != selection().Generation) return;
         var at = clock.Elapsed;
@@ -86,9 +88,9 @@ internal sealed class MonitorWorker(Func<Request> selection, Action<Frame> publi
         string? target = connected && options.PingEnabled ?
             (options.Target.Length == 0 ? route?.Gateway : options.Target) : null;
         await UpdatePingAsync(adapter?.Id, target, options, token);
-        recorder.Observe(++sequence, DateOnly.FromDateTime(DateTime.Now), reading);
+        recorder.Observe(++sequence, DateOnly.FromDateTime(timestamp.DateTime), reading);
         publish(new(request, choices, adapter, routes.Length > 1 && routes[0].Id != routes[1].Id,
-            reading, recorder.Today, recorder.SessionTotal, recorder.StorageError, latency, at));
+            reading, recorder.Today, recorder.SessionTotal, recorder.StorageError, latency, at, timestamp));
     }
 
     private async Task UpdatePingAsync(Guid? id, string? target, Preferences options, CancellationToken token)

@@ -1,7 +1,7 @@
 <Window x:Class="SpeedAZ.App.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:SpeedAZ.App"
  Title="SpeedAZ" Icon="speedaz.ico" Width="1000" Height="700" MinWidth="640" MinHeight="480"
- FontFamily="Segoe UI" FontSize="14" Background="{DynamicResource Canvas}" Foreground="{DynamicResource Ink}"
+ FontFamily="Segoe UI Variable Text, Segoe UI" Typography.NumeralAlignment="Tabular" FontSize="14" Background="{DynamicResource Canvas}" Foreground="{DynamicResource Ink}"
  WindowStartupLocation="Manual" ResizeMode="CanResize" UseLayoutRounding="True">
  <WindowChrome.WindowChrome>
   <WindowChrome CaptionHeight="40" GlassFrameThickness="0" ResizeBorderThickness="6"
@@ -24,16 +24,9 @@
    </DockPanel>
   </Border>
   <DockPanel Margin="16,9,16,8">
-  <DockPanel DockPanel.Dock="Top" Margin="5,0,5,6">
-   <Button DockPanel.Dock="Right" Click="ToggleMeter" Content="Speed meter" Padding="13,6"/>
-   <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
-    <TextBlock Text="{Binding Connection}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
-    <TextBlock Text="{Binding Policy}" Style="{StaticResource Hint}"/>
-   </StackPanel>
-  </DockPanel>
   <DockPanel DockPanel.Dock="Bottom" Margin="5,4,5,0">
-   <TextBlock Text="{Binding Status}" Foreground="{DynamicResource Connected}" FontWeight="SemiBold"/>
-   <Button DockPanel.Dock="Right" Click="About" Padding="12,5" Content="About"/>
+   <TextBlock Text="{Binding Status}" Foreground="{DynamicResource Ink}" FontWeight="SemiBold"/>
+   <Button DockPanel.Dock="Right" x:Name="Pending" Click="OpenUpdates" Padding="12,4" Visibility="Collapsed" Content="Update available"/>
    <TextBlock Margin="14,0" Style="{StaticResource Hint}" Text="{Binding Storage}"/>
   </DockPanel>
   <TabControl x:Name="Pages" Background="Transparent" BorderThickness="0" Padding="0,4,0,0"
@@ -41,6 +34,7 @@
    <TabItem Header="Overview">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
      <StackPanel TextElement.Foreground="{DynamicResource Ink}">
+      <TextBlock Text="{Binding Connection}" Margin="8,4,8,8" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Policy}"/>
       <UniformGrid Columns="3">
        <Border Style="{StaticResource Card}">
         <StackPanel>
@@ -49,9 +43,9 @@
           <TextBlock Text="Download" Margin="9,0"/>
          </StackPanel>
          <Viewbox Height="36" StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,4,0,0">
-          <TextBlock Text="{Binding Download}" FontSize="29" FontWeight="SemiBold" Foreground="{DynamicResource Down}"/>
+          <TextBlock Text="{Binding Download}" FontSize="32" FontWeight="SemiBold" Foreground="{DynamicResource DownText}"/>
          </Viewbox>
-         <TextBlock Style="{StaticResource Hint}" Text="Live rate"/>
+         <TextBlock Style="{StaticResource Hint}" Text="Incoming traffic"/>
         </StackPanel>
        </Border>
        <Border Style="{StaticResource Card}">
@@ -61,9 +55,9 @@
           <TextBlock Text="Upload" Margin="9,0"/>
          </StackPanel>
          <Viewbox Height="36" StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,4,0,0">
-          <TextBlock Text="{Binding Upload}" FontSize="29" FontWeight="SemiBold" Foreground="{DynamicResource Up}"/>
+          <TextBlock Text="{Binding Upload}" FontSize="32" FontWeight="SemiBold" Foreground="{DynamicResource Up}"/>
          </Viewbox>
-         <TextBlock Style="{StaticResource Hint}" Text="Live rate"/>
+         <TextBlock Style="{StaticResource Hint}" Text="Outgoing traffic"/>
         </StackPanel>
        </Border>
        <Border Style="{StaticResource Card}">
@@ -73,7 +67,7 @@
           <TextBlock Text="Ping" Margin="9,0"/>
          </StackPanel>
          <Viewbox Height="36" StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,4,0,0">
-          <TextBlock Text="{Binding Ping}" FontSize="29" FontWeight="SemiBold" Foreground="{DynamicResource Violet}"/>
+          <TextBlock Text="{Binding Ping}" FontSize="32" FontWeight="SemiBold" Foreground="{DynamicResource Violet}"/>
          </Viewbox>
          <TextBlock Style="{StaticResource Hint}" Text="{Binding Destination}"/>
         </StackPanel>
@@ -85,96 +79,116 @@
          <TextBlock Text="Network activity" FontWeight="SemiBold" FontSize="17"/>
          <TextBlock Text="{Binding Peak}" Style="{StaticResource Hint}" Margin="14,0,0,0"/>
          <TextBlock Text="↑ Upload" DockPanel.Dock="Right" Foreground="{DynamicResource Up}" Margin="14,0,0,0"/>
-         <TextBlock Text="↓ Download" Foreground="{DynamicResource Down}" HorizontalAlignment="Right"/>
+         <TextBlock Text="↓ Download" Foreground="{DynamicResource DownText}" HorizontalAlignment="Right"/>
         </DockPanel>
-        <local:TrafficChart x:Name="Chart" Height="146" Margin="0,12,3,6"/>
+        <local:TrafficChart x:Name="Chart" Height="146" Margin="0,16,3,10"/>
         <DockPanel>
-         <TextBlock Style="{StaticResource Hint}" Text="60 seconds ago"/>
+         <TextBlock Style="{StaticResource Hint}" Margin="92,0,0,0" Text="60 seconds ago"/>
          <TextBlock HorizontalAlignment="Right" Text="Now" Style="{StaticResource Hint}"/>
         </DockPanel>
        </StackPanel>
       </Border>
-      <TextBlock Text="Recorded usage" Margin="6,4,0,0" FontWeight="SemiBold" FontSize="17"/>
-      <UniformGrid Columns="4">
-       <Border Style="{StaticResource Card}" Padding="12,9">
-        <StackPanel><TextBlock Style="{StaticResource Hint}" Text="Downloaded"/>
-         <Viewbox Height="32" StretchDirection="DownOnly" HorizontalAlignment="Left">
-          <TextBlock FontWeight="SemiBold" FontSize="21" Text="{Binding Received}"/>
-         </Viewbox></StackPanel>
-       </Border>
-       <Border Style="{StaticResource Card}" Padding="12,9">
-        <StackPanel><TextBlock Style="{StaticResource Hint}" Text="Uploaded"/>
-         <Viewbox Height="32" StretchDirection="DownOnly" HorizontalAlignment="Left">
-          <TextBlock FontWeight="SemiBold" FontSize="21" Text="{Binding Sent}"/>
-         </Viewbox></StackPanel>
-       </Border>
-       <Border Style="{StaticResource Card}" Padding="12,9">
-        <StackPanel><TextBlock Style="{StaticResource Hint}" Text="Today total"/>
-         <Viewbox Height="32" StretchDirection="DownOnly" HorizontalAlignment="Left">
-          <TextBlock FontWeight="SemiBold" FontSize="21" Text="{Binding Total}"/>
-         </Viewbox></StackPanel>
-       </Border>
-       <Border Style="{StaticResource Card}" Padding="12,9">
-        <StackPanel><TextBlock Style="{StaticResource Hint}" Text="This session"/>
-         <Viewbox Height="32" StretchDirection="DownOnly" HorizontalAlignment="Left">
-          <TextBlock FontWeight="SemiBold" FontSize="21" Text="{Binding Session}"/>
-         </Viewbox></StackPanel>
-       </Border>
-      </UniformGrid>
       <Border Style="{StaticResource Card}">
        <StackPanel>
-        <TextBlock Text="Connection quality   ·   Last 30 probes" FontWeight="SemiBold"/>
-        <TextBlock Text="{Binding Statistics}" Margin="0,7,0,0" Foreground="{DynamicResource Violet}" TextWrapping="Wrap"/>
+        <DockPanel>
+         <Button DockPanel.Dock="Right" Content="View details  →" Click="ViewUsage" Padding="12,6"/>
+         <TextBlock Text="Today’s usage" FontWeight="SemiBold" FontSize="17"/>
+         <TextBlock Text="{Binding Total}" FontWeight="SemiBold" FontSize="18" Margin="16,0"/>
+        </DockPanel>
+        <Grid Height="6" Margin="0,12">
+         <Grid.ColumnDefinitions><ColumnDefinition Width="{Binding DownWidth}"/><ColumnDefinition Width="{Binding UpWidth}"/></Grid.ColumnDefinitions>
+         <Border Background="{DynamicResource Down}" CornerRadius="3,0,0,3"/>
+         <Border Grid.Column="1" Background="{DynamicResource Up}" CornerRadius="0,3,3,0"/>
+        </Grid>
+        <DockPanel>
+         <TextBlock Text="{Binding Received, StringFormat='↓  Downloaded   {0}'}"/>
+         <TextBlock HorizontalAlignment="Right" Text="{Binding Sent, StringFormat='↑  Uploaded   {0}'}"/>
+        </DockPanel>
        </StackPanel>
       </Border>
+      <Expander Header="Connection quality  ·  Last 30 probes" Margin="8,4">
+       <TextBlock Text="{Binding Statistics}" Margin="0,8" TextWrapping="Wrap"/>
+      </Expander>
      </StackPanel>
     </ScrollViewer>
    </TabItem>
-   <TabItem Header="History"><ScrollViewer VerticalScrollBarVisibility="Auto">
-    <StackPanel TextElement.Foreground="{DynamicResource Ink}">
-     <Border Style="{StaticResource Card}"><StackPanel>
-      <TextBlock Style="{StaticResource Title}" Text="Today · Recorded traffic"/>
-      <TextBlock Text="{Binding Total}" FontSize="34"/>
-      <TextBlock Text="{Binding Received, StringFormat='Downloaded   {0}'}"/>
-      <TextBlock Text="{Binding Sent, StringFormat='Uploaded   {0}'}"/>
-     </StackPanel></Border>
-     <Border Style="{StaticResource Card}"><StackPanel>
-      <TextBlock Style="{StaticResource Title}" Text="Current session"/>
-      <TextBlock Text="{Binding SessionDetail}"/>
-      <TextBlock Text="Only monitored intervals are counted. Earlier date browsing is coming in a future milestone." TextWrapping="Wrap" Margin="0,14,0,0"/>
-     </StackPanel></Border>
-    </StackPanel>
-   </ScrollViewer></TabItem>
-   <TabItem Header="Applications">
-    <Border Style="{StaticResource Card}" VerticalAlignment="Top">
+   <TabItem Header="Usage">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
      <StackPanel TextElement.Foreground="{DynamicResource Ink}">
-      <TextBlock Style="{StaticResource Title}" Text="Application usage"/>
-      <TextBlock Text="Per-application tracking is planned for a future milestone. No processes are being tracked." TextWrapping="Wrap"/>
+      <Border Style="{StaticResource Card}"><StackPanel>
+       <WrapPanel>
+        <ComboBox x:Name="PeriodList" Width="160" AutomationProperties.Name="Usage period" SelectedIndex="0">
+         <ComboBoxItem Content="Today"/><ComboBoxItem Content="This week"/>
+         <ComboBoxItem Content="This month"/><ComboBoxItem Content="Custom"/>
+        </ComboBox>
+        <Button Content="Refresh" Margin="8,0" VerticalAlignment="Center" Click="LoadReport"/>
+        <Button x:Name="ExportButton" Content="Export CSV" VerticalAlignment="Center" Click="ExportUsage"/>
+       </WrapPanel>
+       <WrapPanel x:Name="RangeFields" Visibility="Collapsed" Margin="0,8">
+        <TextBlock Text="From "/><DatePicker x:Name="FromDate" AutomationProperties.Name="From date"/>
+        <TextBlock Text="   To "/><DatePicker x:Name="ToDate" AutomationProperties.Name="To date"/>
+       </WrapPanel>
+       <TextBlock x:Name="RangeLabel" Margin="0,8" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+       <TextBlock x:Name="ReportSummary" Style="{StaticResource Title}" TextWrapping="Wrap"/>
+       <TextBlock Text="Only recorded intervals are included. Your provider’s billing totals may differ." TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
+      </StackPanel></Border>
+      <Border Style="{StaticResource Card}"><StackPanel>
+       <TextBlock Style="{StaticResource Title}" Text="Daily usage"/>
+       <UniformGrid Columns="4" Margin="0,0,0,8">
+        <TextBlock Text="Date"/><TextBlock Text="↓ Download"/><TextBlock Text="↑ Upload"/><TextBlock Text="Total"/>
+       </UniformGrid>
+       <ItemsControl x:Name="DailyRows"><ItemsControl.ItemTemplate>
+        <DataTemplate><StackPanel Margin="0,4,0,8">
+         <UniformGrid Columns="4">
+          <TextBlock Text="{Binding Date}" TextWrapping="Wrap"/><TextBlock Text="{Binding Down}" TextWrapping="Wrap"/>
+          <TextBlock Text="{Binding Up}" TextWrapping="Wrap"/><TextBlock Text="{Binding Total}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+         </UniformGrid>
+         <Border Background="{DynamicResource Line}" Height="5" Margin="0,8,0,0">
+          <Border Background="{DynamicResource Up}" RenderTransformOrigin="0,0.5">
+           <Border.RenderTransform><ScaleTransform ScaleX="{Binding Share}"/></Border.RenderTransform>
+          </Border>
+         </Border>
+        </StackPanel></DataTemplate>
+       </ItemsControl.ItemTemplate></ItemsControl>
+      </StackPanel></Border>
+      <TextBlock Text="{Binding SessionDetail, StringFormat='Current session     {0}'}" Margin="8" TextWrapping="Wrap"/>
      </StackPanel>
-    </Border>
+    </ScrollViewer>
    </TabItem>
    <TabItem Header="Settings">
     <DockPanel x:Name="Editor" TextElement.Foreground="{DynamicResource Ink}">
      <DockPanel DockPanel.Dock="Bottom" Margin="5,4,5,0">
-      <Button DockPanel.Dock="Right" Content="Save settings" Click="SaveSettings"/>
-      <TextBlock x:Name="Notice" TextWrapping="Wrap"/>
+      <Button DockPanel.Dock="Right" Content="Apply changes" Click="SaveSettings"/>
+      <TextBlock x:Name="Notice" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap"/>
      </DockPanel>
      <ScrollViewer VerticalScrollBarVisibility="Auto">
       <Grid x:Name="SettingsGrid"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
        <StackPanel>
         <Border Style="{StaticResource Card}"><StackPanel>
-         <TextBlock Text="Desktop" Style="{StaticResource Title}"/>
+         <TextBlock Text="General" Style="{StaticResource Title}"/>
          <CheckBox Content="Start with Windows in the tray" IsChecked="{Binding StartAtLogin}"/>
-         <CheckBox Content="Close to system tray" IsChecked="{Binding CloseToTray}"/>
+         <CheckBox Content="Keep running when I close the window" IsChecked="{Binding CloseToTray}"/>
          <CheckBox Content="Minimize to system tray" IsChecked="{Binding MinimizeToTray}"/>
-         <CheckBox Content="Use bits per second" IsChecked="{Binding Bits}"/>
-         <TextBlock Text="Appearance"/><ComboBox x:Name="ThemeList" DisplayMemberPath="Name" SelectedValuePath="Value" SelectedValue="{Binding Theme}" AutomationProperties.Name="Appearance"/>
-         <TextBlock Text="Refresh interval · 250–4000 ms"/><TextBox Text="{Binding RefreshMs, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Refresh interval · 250–4000 ms"/>
+         <CheckBox Content="Taskbar-aligned meter" IsChecked="{Binding Meter}"/>
+         <CheckBox Content="Floating widget" IsChecked="{Binding Widget}"/>
         </StackPanel></Border>
         <Border Style="{StaticResource Card}"><StackPanel>
-         <TextBlock Text="Advanced network settings" Style="{StaticResource Title}" TextWrapping="Wrap"/>
+         <TextBlock Text="Appearance" Style="{StaticResource Title}"/><ComboBox x:Name="ThemeList" DisplayMemberPath="Name" SelectedValuePath="Value" SelectedValue="{Binding Theme}" AutomationProperties.Name="Appearance"/>
+        </StackPanel></Border>
+        <Border Style="{StaticResource Card}"><StackPanel>
+         <Expander Header="Advanced" FontWeight="SemiBold"><StackPanel>
+         <TextBlock Text="Network adapter" Margin="0,8"/>
          <ComboBox x:Name="Networks" DisplayMemberPath="Name" AutomationProperties.Name="Adapter"/>
-         <TextBlock Text="Automatic follows one Windows route. A routed VPN takes priority. Only one adapter is counted." TextWrapping="Wrap"/>
+         <TextBlock Text="Automatic follows one Windows route. A routed VPN takes priority. Only one adapter is counted." TextWrapping="Wrap" Margin="0,0,0,12"/>
+         <TextBlock Text="Refresh interval · 250–4000 ms"/><TextBox Text="{Binding RefreshMs, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Refresh interval · 250–4000 ms"/>
+         <TextBlock Text="Ping interval · 3–300 seconds"/><TextBox Text="{Binding PingSeconds, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Interval · 3–300 seconds"/>
+         <TextBlock Text="Timeout · 250–5000 ms"/><TextBox Text="{Binding TimeoutMs, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Timeout · 250–5000 ms"/>
+         <TextBlock Text="Days to keep usage history · 1–3650"/>
+         <TextBox x:Name="RetentionInput" Text="{Binding RetentionDays, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Days to keep usage history"/>
+         <TextBlock x:Name="RetentionLabel" TextWrapping="Wrap"/>
+         <TextBlock Text="{Binding DataContext.Policy, ElementName=Pages}" TextWrapping="Wrap"/>
+         <TextBlock Text="{Binding DataContext.Storage, ElementName=Pages}" TextWrapping="Wrap"/>
+         </StackPanel></Expander>
         </StackPanel></Border>
         <Border x:Name="UpdateCard" Style="{StaticResource Card}">
          <StackPanel>
@@ -184,7 +198,7 @@
           <TextBlock x:Name="CheckedLabel" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
           <CheckBox Content="Check GitHub automatically every 24 hours" IsChecked="{Binding AutomaticUpdates}"/>
           <CheckBox Content="Include prereleases (alpha, beta and RC)" IsChecked="{Binding IncludePreviews}"/>
-          <TextBlock Text="Stable only by default. Save settings to apply changes. We ask before installing." TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
+          <TextBlock Text="Stable only by default. We ask before installing." TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
           <WrapPanel Margin="0,10,0,0">
            <Button x:Name="CheckButton" Content="Check for updates" Click="CheckClick" Margin="0,0,6,6"/>
            <Button x:Name="DownloadButton" Content="Download and install" Click="DownloadClick" Visibility="Collapsed" Margin="0,0,6,6"/>
@@ -200,8 +214,7 @@
        </StackPanel>
        <StackPanel x:Name="OverlaySettings" Grid.Column="1">
         <Border Style="{StaticResource Card}"><StackPanel>
-         <TextBlock Text="Speed meter and widget" Style="{StaticResource Title}"/>
-         <CheckBox Content="Taskbar-aligned meter" IsChecked="{Binding Meter}"/>
+         <Expander Header="Speed meter appearance and position"><StackPanel Margin="0,12,0,0">
          <TextBlock Text="Meter display"/><ComboBox x:Name="MonitorList" SelectedItem="{Binding Monitor}" AutomationProperties.Name="Meter display"/>
          <TextBlock Text="Meter alignment"/><ComboBox x:Name="PositionList" SelectedItem="{Binding Position}" AutomationProperties.Name="Meter alignment"/>
          <TextBlock Text="Horizontal offset · logical pixels"/>
@@ -209,7 +222,6 @@
          <TextBlock Text="Vertical offset · logical pixels"/>
          <TextBox Text="{Binding OffsetY, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Vertical offset"/>
          <TextBlock Text="The meter stays aligned. Drag the floating widget, or right-click the meter to switch modes." TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
-         <CheckBox Content="Floating widget" IsChecked="{Binding Widget}"/>
          <TextBlock Text="Widget layout"/><ComboBox x:Name="ModeList" SelectedItem="{Binding Mode}" AutomationProperties.Name="Widget layout"/>
          <CheckBox Content="Keep widget on top" IsChecked="{Binding Topmost}"/>
          <CheckBox Content="Lock widget position" IsChecked="{Binding Locked}"/>
@@ -218,14 +230,24 @@
          <CheckBox Content="Hide over fullscreen apps" IsChecked="{Binding HideFullscreen}"/>
          <TextBlock Text="Opacity"/><Slider Minimum=".35" Maximum="1" Value="{Binding Opacity}" AutomationProperties.Name="Opacity"/>
          <TextBlock Text="Font size"/><Slider Minimum="10" Maximum="24" Value="{Binding FontSize}" AutomationProperties.Name="Font size"/>
+         </StackPanel></Expander>
         </StackPanel></Border>
         <Border Style="{StaticResource Card}"><StackPanel>
-         <TextBlock Text="Latency" Style="{StaticResource Title}"/>
-         <CheckBox Content="Enable ICMP probes" IsChecked="{Binding PingEnabled}"/>
+         <TextBlock Text="Network" Style="{StaticResource Title}"/>
+         <CheckBox Content="Use bits per second" IsChecked="{Binding Bits}"/>
+
+         <CheckBox Content="Measure ping" IsChecked="{Binding PingEnabled}"/>
          <TextBlock Text="Leave blank for the local gateway. A custom host or IP sends probes outside your network if routed externally and may use DNS." TextWrapping="Wrap" Margin="0,4,0,8"/>
-         <TextBlock Text="Custom target (optional)"/><TextBox Text="{Binding Target, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Custom target (optional)"/>
-         <TextBlock Text="Interval · 3–300 seconds"/><TextBox Text="{Binding PingSeconds, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Interval · 3–300 seconds"/>
-         <TextBlock Text="Timeout · 250–5000 ms"/><TextBox Text="{Binding TimeoutMs, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Timeout · 250–5000 ms"/>
+         <TextBlock Text="Ping destination (optional)"/><TextBox Text="{Binding Target, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Ping destination (optional)"/>
+        </StackPanel></Border>
+        <Border Style="{StaticResource Card}"><StackPanel>
+         <DockPanel><Image Source="speedaz.png" Width="32" Margin="0,0,12,0"/><TextBlock x:Name="VersionLabel" Style="{StaticResource Title}"/></DockPanel>
+         <TextBlock Text="Apache 2.0  ·  Open source" Margin="0,8"/>
+         <TextBlock Text="Usage stays on this computer. No telemetry or packet inspection." TextWrapping="Wrap"/>
+         <WrapPanel Margin="0,12,0,0">
+          <Button Content="GitHub" Click="OpenProject" Margin="0,0,8,0"/>
+          <Button Content="Report an issue" Tag="/issues/new/choose" Click="OpenProject"/>
+         </WrapPanel>
         </StackPanel></Border>
        </StackPanel>
       </Grid>

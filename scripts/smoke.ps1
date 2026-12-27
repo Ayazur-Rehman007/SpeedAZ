@@ -118,7 +118,7 @@ foreach ($file in Get-ChildItem "$out/publish" -File -Recurse) {
     }
 }
 Test-SpeedAZLaunch $portable
-'{"Theme":1,"CloseToTray":true,"Meter":false,"Widget":true,"HideFullscreen":false,"Mode":1,"OffsetX":15}' | Set-Content "$data/settings.json"
+'{"Theme":1,"CloseToTray":true,"Meter":false,"Widget":true,"HideFullscreen":false,"Mode":0,"OffsetX":15}' | Set-Content "$data/settings.json"
 $settingsHash = (Get-FileHash "$data/settings.json").Hash
 $setup = "$out/SpeedAZ-Setup-win-x64.exe"
 function Wait-Dashboard([Diagnostics.Process]$process) {
@@ -130,13 +130,24 @@ function Wait-Dashboard([Diagnostics.Process]$process) {
     }
     throw 'Dashboard unavailable'
 }
-$old = Join-Path $PWD 'previous/artifacts/SpeedAZ-Setup-0.2.1-alpha-win-x64.exe'
+function Measure-SpeedAZ([Diagnostics.Process]$app, [string]$label) {
+    $app.Refresh()
+    $cpu = $app.TotalProcessorTime.TotalMilliseconds
+    $timer = [Diagnostics.Stopwatch]::StartNew()
+    Start-Sleep -Seconds 10
+    $app.Refresh()
+    $percent = 100 * ($app.TotalProcessorTime.TotalMilliseconds - $cpu) / $timer.Elapsed.TotalMilliseconds / [Environment]::ProcessorCount
+    Write-Host ('Profile {0}: host CPU {1:N2}%, working set {2:N1} MiB, private {3:N1} MiB' -f $label, $percent, ($app.WorkingSet64/1MB), ($app.PrivateMemorySize64/1MB))
+}
+$old = Join-Path $PWD 'previous/artifacts/SpeedAZ-Setup-win-x64.exe'
 Invoke-SpeedAZSetup $old '/TASKS=desktopicon'
 $running = Start-Process "$installed/SpeedAZ.exe" -PassThru
 Wait-Dashboard $running
 Start-Sleep -Seconds 4
+Measure-SpeedAZ $running 'baseline visible'
 if (!$running.CloseMainWindow()) { throw 'Could not hide previous version' }
 Start-Sleep -Seconds 2
+Measure-SpeedAZ $running 'baseline tray'
 $upgrade = Start-Process $setup -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SPEEDAZUPDATE=1 /TASKS=desktopicon' -PassThru
 if (!$upgrade.WaitForExit(120000) -or $upgrade.ExitCode) { throw 'Upgrade failed' }
 if (!$running.WaitForExit(15000) -or $running.ExitCode) { throw 'Previous version did not stop cleanly' }
@@ -147,6 +158,11 @@ for ($i = 0; $i -lt 60; $i++) {
 }
 if ($launched.Count -ne 1) { throw 'Expected exactly one restarted SpeedAZ' }
 Wait-Dashboard $launched[0]
+Start-Sleep -Seconds 4
+Measure-SpeedAZ $launched[0] 'redesign visible'
+if (!$launched[0].CloseMainWindow()) { throw 'Could not hide new version' }
+Start-Sleep -Seconds 2
+Measure-SpeedAZ $launched[0] 'redesign tray'
 $version = ([xml](Get-Content Directory.Build.props -Raw)).Project.PropertyGroup.Version
 if ((Get-ItemProperty $registration).DisplayVersion -ne $version -or
     ($launched[0].MainModule.FileVersionInfo.ProductVersion -split '\+')[0] -ne $version) {
@@ -159,7 +175,7 @@ $original = Get-Content "$data/settings.json" -Raw | ConvertFrom-Json
 if ($original.Theme -ne 1 -or !$original.CloseToTray -or !$original.Widget -or $original.OffsetX -ne 15) {
     throw 'User preferences changed during upgrade'
 }
-Write-Host "Verified live 0.2.1-alpha upgrade to $version, graceful shutdown, retained preferences and restart"
+Write-Host "Verified live 0.3.0-alpha upgrade to $version, graceful shutdown, retained preferences and restart"
 $settingsHash = (Get-FileHash "$data/settings.json").Hash
 
 if (!(Test-Path $registration) -or !(Test-Path $shortcut) -or !(Test-Path $desktop)) {

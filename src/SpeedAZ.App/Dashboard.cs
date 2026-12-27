@@ -11,25 +11,29 @@ internal sealed class Dashboard(Preferences options) : INotifyPropertyChanged
     private volatile Request request = new(options, false, 0);
     private Frame? frame;
     private Frame? queued;
-    private readonly Queue<(TimeSpan Time, Rates? Rates)> points = new();
+    private readonly Queue<(TimeSpan Time, Rates? Rates, DateTimeOffset Timestamp)> points = new();
     public event PropertyChangedEventHandler? PropertyChanged;
     public event Action? Sampled;
     public Preferences Options => request.Options;
     public bool Paused => request.Paused;
     public Adapter[] Adapters => frame?.Choices ?? [];
-    public IEnumerable<(TimeSpan Time, Rates? Rates)> Points => points;
+    public IEnumerable<(TimeSpan Time, Rates? Rates, DateTimeOffset Timestamp)> Points => points;
     private Rates? Speed => Paused ? null : frame?.Reading.Speed;
     public string Peak => points.Count == 0 ? "" : "Peak  " + Display.Rate(
         points.Max(p => p.Rates is Rates r ? Math.Max(r.Download, r.Upload) : (double?)null), Options.Bits);
     public string Download => Display.Rate(Speed?.Download, Options.Bits);
     public string Upload => Display.Rate(Speed?.Upload, Options.Bits);
+    public Usage? Today => frame?.Timestamp.Date == DateTime.Today ? frame.Today : null;
+    public bool StorageFailed => frame?.StorageError == true;
+    public System.Windows.GridLength DownWidth => new((double)(Today?.Download ?? 0), System.Windows.GridUnitType.Star);
+    public System.Windows.GridLength UpWidth => new((double)(Today?.Upload ?? 0), System.Windows.GridUnitType.Star);
     public string Received => Display.Amount(frame?.Today?.Download);
     public string Sent => Display.Amount(frame?.Today?.Upload);
     public string Total => Display.Amount(frame?.Today?.Total);
     public string Session => Display.Amount(frame?.Session?.Total);
     public string SessionDetail => $"↓ {Display.Amount(frame?.Session?.Download)}    ↑ {Display.Amount(frame?.Session?.Upload)}";
     public string Storage => frame?.StorageError == true ? "History unavailable · check local storage" : "";
-    public string Connection => frame?.Active is { } adapter &&
+    public string Connection => frame == null ? "Detecting connection…" : frame.Active is { } adapter &&
         (Paused || frame.Reading.State is not (Quality.Disconnected or Quality.ReadError)) ?
         $"{Kind(adapter.Kind)} connected  ·  {adapter.Name}" : "No active connection";
     public string Policy => Options.Manual != null ? "Manual selection" :
@@ -61,7 +65,7 @@ internal sealed class Dashboard(Preferences options) : INotifyPropertyChanged
         _ => "Unavailable"
     };
 
-    public string Statistics => frame?.Ping is { } p ?
+    public string Statistics => !Options.PingEnabled ? "Ping is off" : Paused ? "Monitoring paused" : frame?.Ping is { } p ?
         $"Avg {Ms(p.Average)}    Min {Ms(p.Minimum)}    Max {Ms(p.Maximum)}    Jitter {Ms(p.Jitter)}    Loss {(p.Loss is double loss ? $"{loss:0.#}%" : "—")}" :
         "Waiting for latency samples";
     private static string Ms(double? n) => n.HasValue ? $"{n:0.#} ms" : "—";
@@ -88,7 +92,7 @@ internal sealed class Dashboard(Preferences options) : INotifyPropertyChanged
             if (next.Request.Generation != request.Generation) return;
             var prior = frame;
             frame = next;
-            points.Enqueue((next.At, Speed));
+            points.Enqueue((next.At, Speed, next.Timestamp));
             while (points.Count > 241 || (next.At - points.Peek().Time).TotalSeconds > 60)
                 points.Dequeue();
             if (prior == null || prior.Reading != frame.Reading || prior.Active != frame.Active ||

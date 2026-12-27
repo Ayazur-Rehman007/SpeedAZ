@@ -24,15 +24,23 @@ SpeedAZ shows what your active network adapter is sending and receiving, tracks 
 
 </details>
 
-![Floating speed meter showing download, upload, ping status and daily traffic](docs/images/widget.png)
+![Compact speed meter showing download, upload and optional ping status](docs/images/widget.png)
 
-The dashboards show version 0.2.1 and the floating meter shows 0.3.0-alpha on Windows test runners. A gateway can ignore ping requests even while traffic is flowing.
+<details><summary>Usage and settings</summary>
+
+![Recorded daily traffic with CSV export](docs/images/usage.png)
+
+![Settings with automatic switches and advanced controls](docs/images/settings.png)
+
+</details>
+
+These are real captures of 0.4.0-alpha from a Windows test runner. The chart fills as the app collects samples. A gateway can ignore ping requests even while traffic is flowing.
 
 ## Get started
 
 1. Choose the **x64 installer** under Assets on the [official releases page](https://github.com/Ayazur-Rehman007/SpeedAZ/releases) once a build is published. Verify its checksum, then run setup as your normal user.
 2. For portable use, extract the entire ZIP into a fresh folder and open **SpeedAZ.exe**. Both packages include .NET 10 and share the current user's data.
-3. Leave selection on Automatic or choose one interface under **Settings → Advanced network settings**. The first reading needs two valid samples.
+3. Leave selection on Automatic or choose one interface under **Settings → Advanced**. The first reading needs two valid samples.
 4. Close the dashboard to keep monitoring. Double-click the tray icon to return. Right-click it to pause, check for updates or exit.
 
 [Install](docs/INSTALLATION.md) · [Update](docs/UPDATING.md) · [Uninstall](docs/UNINSTALLATION.md) · [Changes](CHANGELOG.md)
@@ -42,7 +50,7 @@ The dashboards show version 0.2.1 and the floating meter shows 0.3.0-alpha on Wi
 - **Overview** shows download, upload, a 60-second graph, daily and session consumption, and rolling ICMP quality.
 - **Taskbar meter** stays in the work area. Right-click to switch to a draggable widget. Adjust opacity, font size, layout, locking, screen, offsets and fullscreen hiding in Settings.
 - **Appearance** offers light, dark and Windows system themes. Window position, widget placement and startup preferences persist locally.
-- **History** saves observed daily totals to SQLite. The desktop currently shows today and this session. Earlier date browsing and application-level attribution are planned.
+- **Usage** shows recorded days for today, this week (Monday onwards), this month or a custom range. Refresh to include new readings. Export daily byte counts to CSV. Missing days are omitted. Application attribution remains planned.
 - **Software Updates** checks GitHub Releases on demand. Optional daily checks are disabled initially. Choose Stable or include prereleases.
 
 ## Accuracy and privacy

@@ -111,6 +111,29 @@ public sealed class History : IDisposable
         transaction.Commit();
     }
 
+    public static SortedDictionary<DateOnly, Usage> Daily(string path, DateOnly start, DateOnly end)
+    {
+        if (end < start) throw new ArgumentOutOfRangeException(nameof(end));
+        var days = new SortedDictionary<DateOnly, Usage>();
+        using var db = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = path, Mode = SqliteOpenMode.ReadOnly, Pooling = false, DefaultTimeout = 2
+        }.ToString());
+        db.Open();
+        using var query = db.CreateCommand();
+        query.CommandText = "SELECT day, received, sent FROM usage WHERE day BETWEEN $start AND $end";
+        query.Parameters.AddWithValue("$start", start.DayNumber);
+        query.Parameters.AddWithValue("$end", end.DayNumber);
+        using var rows = query.ExecuteReader();
+        while (rows.Read())
+        {
+            var date = DateOnly.FromDayNumber(rows.GetInt32(0));
+            days.TryGetValue(date, out var sum);
+            days[date] = new(sum.Download + rows.GetDecimal(1), sum.Upload + rows.GetDecimal(2));
+        }
+        return days;
+    }
+
     public Usage? Read(DateOnly day, Period period, Guid? excludeSession = null)
     {
         var start = period switch

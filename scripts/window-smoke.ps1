@@ -1,11 +1,12 @@
 # Run with built-in Windows PowerShell for the Windows UI Automation assemblies.
 param([long]$WindowHandle, [string]$Settings, [switch]$CloseOnly)
 $ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing
 Add-Type @'
 using System;
 using System.Runtime.InteropServices;
 public static class WindowChecks {
+    [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr hwnd, IntPtr dc, uint flags);
     [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr hwnd);
     [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr hwnd);
     [DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr hwnd, int show);
@@ -41,6 +42,27 @@ Invoke-CaptionButton 'Toggle theme'
 if ((Get-Content $Settings -Raw | ConvertFrom-Json).Theme -ne 2) { throw 'Light theme did not persist' }
 Invoke-CaptionButton 'Toggle theme'
 if ((Get-Content $Settings -Raw | ConvertFrom-Json).Theme -ne 1) { throw 'Dark theme did not persist' }
+foreach ($name in 'Usage','Settings','Overview') {
+    $condition = New-Object Windows.Automation.PropertyCondition(
+        [Windows.Automation.AutomationElement]::NameProperty, $name)
+    $tab = $window.FindFirst([Windows.Automation.TreeScope]::Descendants, $condition)
+    $selection = $tab.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern)
+    $selection.Select()
+    Start-Sleep -Milliseconds 750
+    if (!$selection.Current.IsSelected) { throw "Cannot select $name" }
+    if ($name -eq 'Usage') { Invoke-CaptionButton 'Refresh' }
+    if ($name -ne 'Overview') {
+        $bitmap = New-Object Drawing.Bitmap([int]$bounds.Width, [int]$bounds.Height)
+        $graphics = [Drawing.Graphics]::FromImage($bitmap)
+        $device = $graphics.GetHdc()
+        $captured = [WindowChecks]::PrintWindow($handle, $device, 2)
+        $graphics.ReleaseHdc($device)
+        $graphics.Dispose()
+        if (!$captured) { throw "Capture failed for $name" }
+        $bitmap.Save("$PSScriptRoot/../artifacts/$name.png", [Drawing.Imaging.ImageFormat]::Png)
+        $bitmap.Dispose()
+    }
+}
 Invoke-CaptionButton 'Maximize'
 if (![WindowChecks]::IsZoomed($handle)) { throw 'Maximize failed' }
 Invoke-CaptionButton 'Restore'

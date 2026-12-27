@@ -11,6 +11,22 @@ public sealed class HistoryTests : IDisposable
     private readonly Guid session = Guid.NewGuid();
 
     [Fact]
+    public void DailyRangeCombinesSessionsAndPreservesGapsAndPrecision()
+    {
+        using var db = new History(path);
+        db.Save([new(session, day, 1, new(ulong.MaxValue, 3)),
+            new(Guid.NewGuid(), day, 1, new(10, 5)),
+            new(session, day.AddDays(-2), 2, new(0, 0)),
+            new(session, day.AddDays(-3), 3, new(1, 1))], day, 90);
+        var days = History.Daily(path, day.AddDays(-2), day);
+        Assert.Equal(2, days.Count);
+        Assert.Equal(new Usage(ulong.MaxValue + 10m, 8), days[day]);
+        Assert.Equal(new Usage(0, 0), days[day.AddDays(-2)]);
+        Assert.Empty(History.Daily(path, day.AddDays(-1), day.AddDays(-1)));
+        Assert.Throws<ArgumentOutOfRangeException>(() => History.Daily(path, day, day.AddDays(-1)));
+    }
+
+    [Fact]
     public void RestartAndReplayedWritesNeverDuplicateBytes()
     {
         var first = new Snapshot(session, day, 1, new(10, 1));

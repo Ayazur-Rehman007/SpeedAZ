@@ -66,6 +66,7 @@ public partial class MainWindow
     {
         operation?.Cancel();
         available = null;
+        Pending.Visibility = Visibility.Collapsed;
         DownloadButton.Visibility = NotesPanel.Visibility = Visibility.Collapsed;
         LatestLabel.Text = "Latest available · Not checked";
         UpdateStatus.Text = "Channel changed. Check again.";
@@ -93,6 +94,7 @@ public partial class MainWindow
         Busy(true);
         UpdateStatus.Text = "Checking official GitHub releases…";
         available = null;
+        Pending.Visibility = Visibility.Collapsed;
         DownloadButton.Visibility = NotesPanel.Visibility = Visibility.Collapsed;
         LatestLabel.Text = "Latest available · Checking";
         var now = DateTimeOffset.UtcNow;
@@ -117,6 +119,7 @@ public partial class MainWindow
                 return;
             }
             available = release;
+            Pending.Visibility = Visibility.Visible;
             DownloadButton.Visibility = Visibility.Visible;
             UpdateStatus.Text = $"Version {release.Version} is available.";
         }

@@ -18,13 +18,14 @@ public sealed record Preferences
     public bool Topmost { get; set; } = true;
     public bool Locked { get; set; }
     public bool HideFullscreen { get; set; } = true;
-    public bool ShowLatency { get; set; } = true;
+    public bool ShowLatency { get; set; }
     public bool ShowToday { get; set; } = true;
     public bool Bits { get; set; }
     public bool PingEnabled { get; set; } = true;
     public string Target { get; set; } = "";
     public int PingSeconds { get; set; } = 10;
     public int TimeoutMs { get; set; } = 1500;
+    public int RetentionDays { get; set; } = 90;
     public int RefreshMs { get; set; } = 1000;
     public double Opacity { get; set; } = .94;
     public double FontSize { get; set; } = 14;
@@ -39,7 +40,7 @@ public sealed record Preferences
     public Layout Mode { get; set; }
     public Guid? Manual { get; set; }
 
-    public bool Valid() => RefreshMs is >= 250 and <= 4000 && PingSeconds is >= 3 and <= 300 &&
+    public bool Valid() => RetentionDays is >= 1 and <= 3650 && RefreshMs is >= 250 and <= 4000 && PingSeconds is >= 3 and <= 300 &&
         TimeoutMs is >= 250 and <= 5000 && Opacity is >= .35 and <= 1 && FontSize is >= 10 and <= 24 &&
         OffsetX is >= -8192 and <= 8192 && OffsetY is >= -8192 and <= 8192 &&
         Target != null && (Target.Length == 0 || Uri.CheckHostName(Target) != UriHostNameType.Unknown) &&

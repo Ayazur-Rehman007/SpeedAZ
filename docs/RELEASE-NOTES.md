@@ -1,4 +1,4 @@
-## SpeedAZ 0.3.0-alpha
+## SpeedAZ 0.4.0-alpha
 
 Early testing build for Windows 11 x64 and compatible, serviced Windows 10 x64 systems (build 17763 or later). Includes the .NET 10 desktop runtime. No administrator rights required.
 
@@ -9,6 +9,6 @@ Early testing build for Windows 11 x64 and compatible, serviced Windows 10 x64 s
 
 ### Known issues
 
-Only observed traffic on one selected adapter counts. VPN split routing may require manual selection. ICMP can be blocked. Application attribution and browsing older history are pending. Back up %LOCALAPPDATA%\SpeedAZ before upgrading. No automatic rollback.
+Only observed traffic on one selected adapter counts. VPN split routing may require manual selection. ICMP can be blocked. Application attribution is pending. Usage supports date ranges and CSV export. Back up %LOCALAPPDATA%\SpeedAZ before upgrading. No automatic rollback.
 
 See CHANGELOG.md and the CycloneDX package inventory attached to this release.
