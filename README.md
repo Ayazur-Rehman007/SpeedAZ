@@ -24,9 +24,17 @@ SpeedAZ shows what your active network adapter is sending and receiving, tracks 
 
 </details>
 
-![Floating speed meter showing download, upload, ping status and daily traffic](docs/images/widget.png)
+![Compact speed meter showing download, upload and optional ping status](docs/images/widget.png)
 
-The dashboards show version 0.2.1 and the floating meter shows 0.3.0-alpha on Windows test runners. A gateway can ignore ping requests even while traffic is flowing.
+<details><summary>Usage and settings</summary>
+
+![Recorded daily traffic with CSV export](docs/images/usage.png)
+
+![Settings with automatic switches and advanced controls](docs/images/settings.png)
+
+</details>
+
+These are real captures of 0.4.0-alpha from a Windows test runner. The chart fills as the app collects samples. A gateway can ignore ping requests even while traffic is flowing.
 
 ## Get started
 
