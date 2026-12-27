@@ -2,12 +2,12 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="SpeedAZ meter"
  ShowActivated="False" ShowInTaskbar="False" WindowStyle="None" ResizeMode="NoResize"
  AllowsTransparency="True" Background="Transparent" Foreground="{DynamicResource Ink}"
- SizeToContent="WidthAndHeight" MouseLeftButtonDown="Drag" FontFamily="Segoe UI">
+ SizeToContent="WidthAndHeight" MouseLeftButtonDown="Drag" FontFamily="Segoe UI Variable Text, Segoe UI" Typography.NumeralAlignment="Tabular">
  <Border Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Line}" BorderThickness="1"
-    Padding="11,6" CornerRadius="10">
+    Padding="8,4" CornerRadius="8">
   <StackPanel>
    <StackPanel x:Name="Row" Orientation="Horizontal">
-    <TextBlock Text="{Binding Download, StringFormat='↓  {0}'}" Foreground="{DynamicResource Down}" FontWeight="SemiBold"/>
+    <TextBlock x:Name="Download" Text="{Binding Download, StringFormat='↓  {0}'}" Foreground="{DynamicResource DownText}" FontWeight="SemiBold"/>
     <TextBlock x:Name="Upload" Text="{Binding Upload, StringFormat='↑  {0}'}" Foreground="{DynamicResource Up}" FontWeight="SemiBold"/>
     <TextBlock x:Name="Ping" Text="{Binding Ping}" Foreground="{DynamicResource Violet}"/>
    </StackPanel>

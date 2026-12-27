@@ -38,7 +38,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         AttachPlacement();
         DataContext = dashboard;
-        SizeChanged += (_, _) => Chart.Height = Math.Clamp(ActualHeight - 633, 72, 320);
+        SizeChanged += (_, _) => Chart.Height = Math.Clamp(ActualHeight - 526, 96, 440);
         using var stream = Application.GetResourceStream(new Uri("speedaz.ico", UriKind.Relative)).Stream;
         icon = new System.Drawing.Icon(stream, 32, 32);
         menu.Items.Add("Open SpeedAZ", null, (_, _) => OpenDashboard());
@@ -57,7 +57,7 @@ public partial class MainWindow : Window
             await Dispatcher.InvokeAsync(() => UpdateCard.BringIntoView());
             await CheckAsync();
         });
-        menu.Items.Add("About SpeedAZ", null, (_, _) => About(this, new()));
+
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Exit", null, (_, _) => ExitApplication());
         tray = new Forms.NotifyIcon { Icon = icon, Text = "SpeedAZ", ContextMenuStrip = menu, Visible = true };
@@ -87,10 +87,26 @@ public partial class MainWindow : Window
             Grid.SetColumn(OverlaySettings, narrow ? 0 : 1);
             Grid.SetRow(OverlaySettings, narrow ? 1 : 0);
         };
+        VersionLabel.Text = $"About SpeedAZ  ·  {Installed}";
+        RetentionLabel.Text = $"History retention · {MonitorWorker.RetentionDays} days (SPEEDAZ_RETENTION_DAYS)";
+        FromDate.SelectedDate = ToDate.SelectedDate = DateTime.Today;
+        FromDate.DisplayDateEnd = ToDate.DisplayDateEnd = DateTime.Today;
+        PeriodList.SelectionChanged += LoadReport;
+        FromDate.SelectedDateChanged += LoadReport;
+        ToDate.SelectedDateChanged += LoadReport;
+        Editor.AddHandler(CheckBox.ClickEvent, new RoutedEventHandler((sender, args) =>
+        {
+            if (args.OriginalSource is CheckBox box && Editor.DataContext is Preferences)
+            {
+                box.GetBindingExpression(CheckBox.IsCheckedProperty)?.UpdateSource();
+                SaveSettings(sender, args);
+            }
+        }));
         Pages.SelectionChanged += (_, e) =>
         {
             if (e.Source != Pages) return;
-            if (Pages.SelectedIndex == 3) Edit();
+            if (Pages.SelectedIndex == 2) Edit();
+            if (Pages.SelectedIndex == 1) LoadReport();
             if (Pages.SelectedIndex == 0) Chart.InvalidateVisual();
         };
     }
@@ -117,7 +133,23 @@ public partial class MainWindow : Window
     internal void OpenSettings()
     {
         OpenDashboard();
-        Pages.SelectedIndex = 3;
+        Pages.SelectedIndex = 2;
+    }
+
+    private async void OpenUpdates(object sender, RoutedEventArgs args)
+    {
+        OpenSettings();
+        await Dispatcher.InvokeAsync(() => UpdateCard.BringIntoView());
+    }
+
+    private void OpenProject(object sender, RoutedEventArgs args)
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+                "https://github.com/Ayazur-Rehman007/SpeedAZ" + ((Button)sender).Tag) { UseShellExecute = true });
+        }
+        catch (Win32Exception) { Notice.Text = "Could not open your browser."; }
     }
 
     private sealed record Choice(Guid? Id, string Name);
@@ -227,16 +259,19 @@ public partial class MainWindow : Window
             brush.Freeze();
             Application.Current.Resources[name] = brush;
         }
-        Brush("Canvas", "#091224", "#F5F7FA");
-        Brush("Panel", "#111E34", "#FFFFFF");
-        Brush("Raised", "#203450", "#DCE8F8");
-        Brush("Line", "#243751", "#E2E8F0");
-        Brush("Ink", "#F3F7FF", "#0F172A");
-        Brush("Muted", "#A6BBD5", "#64748B");
-        Brush("Down", "#42E6C0", "#0D9488");
-        Brush("Up", "#69ACFF", "#2563EB");
-        Brush("Violet", "#C6A5FF", "#7C3AED");
-        Brush("Connected", "#42E6C0", "#059669");
+        Brush("Canvas", "#0B1220", "#F7F8FA");
+        Brush("Panel", "#151F30", "#FFFFFF");
+        Brush("Raised", "#1D293B", "#E8EFFB");
+        Brush("Line", "#293548", "#E2E8F0");
+        Brush("Ink", "#F1F5F9", "#172033");
+        Brush("Muted", "#94A3B8", "#64748B");
+        Brush("Down", "#2DD4BF", "#0D9488");
+        Brush("Up", "#60A5FA", "#2563EB");
+        Brush("Violet", "#C4B5FD", "#7C3AED");
+        Brush("Connected", "#2DD4BF", "#059669");
+        Brush("Warning", "#FBBF24", "#D97706");
+        Brush("Error", "#FCA5A5", "#DC2626");
+        Brush("DownText", "#2DD4BF", "#08776E");
         isDark = dark;
         ThemeButton.Content = dark ? "\uE706" : "\uE708";
         ThemeButton.ToolTip = dark ? "Switch to light theme" : "Switch to dark theme";
@@ -252,25 +287,6 @@ public partial class MainWindow : Window
         Chart.InvalidateVisual();
     }
 
-    private void About(object sender, RoutedEventArgs args)
-    {
-        var about = new Window
-        {
-            Title = "About SpeedAZ", Icon = Icon, Width = 390, Height = 305,
-            Background = Background, Foreground = Foreground, WindowStartupLocation = WindowStartupLocation.CenterScreen,
-            Content = new StackPanel
-            {
-                Margin = new Thickness(24),
-                Children =
-                {
-                    new Image { Source = Icon, Height = 70 },
-                    new TextBlock { Text = "SpeedAZ  0.3.0 Alpha", FontSize = 22, Margin = new Thickness(0,16,0,10) },
-                    new TextBlock { Text = "Local interface monitoring · Apache 2.0\nOnly active monitoring intervals count.\nNo telemetry or packet inspection.", TextWrapping = TextWrapping.Wrap }
-                }
-            }
-        };
-        about.ShowDialog();
-    }
 
     private void OnClosing(object? sender, CancelEventArgs e)
     {

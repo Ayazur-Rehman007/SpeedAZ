@@ -38,6 +38,7 @@ public partial class Widget : Window
         }
         Add("Open SpeedAZ", main.OpenDashboard);
         Add("Settings", main.OpenSettings);
+        Add("Hide meter", () => main.UpdateOverlay(aligned ? Options with { Meter = false } : Options with { Widget = false }));
         Add(aligned ? "Switch to draggable widget" : "Align to taskbar", () =>
             main.UpdateOverlay(Options with { Meter = !aligned, Widget = aligned, Locked = false }));
         if (!aligned)
@@ -71,6 +72,7 @@ public partial class Widget : Window
         Opacity = Options.Opacity;
         FontSize = Options.FontSize;
         bool detailed = !aligned && Options.Mode == Layout.Detailed;
+        Download.MinWidth = Upload.MinWidth = Math.Ceiling(FontSize * 7.6);
         Row.Orientation = detailed ? Orientation.Vertical : Orientation.Horizontal;
         Upload.Margin = Ping.Margin = detailed ? new Thickness(0, 3, 0, 0) : new Thickness(13, 0, 0, 0);
         Today.Visibility = detailed && Options.ShowToday ? Visibility.Visible : Visibility.Collapsed;

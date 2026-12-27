@@ -18,7 +18,7 @@ public sealed record Preferences
     public bool Topmost { get; set; } = true;
     public bool Locked { get; set; }
     public bool HideFullscreen { get; set; } = true;
-    public bool ShowLatency { get; set; } = true;
+    public bool ShowLatency { get; set; }
     public bool ShowToday { get; set; } = true;
     public bool Bits { get; set; }
     public bool PingEnabled { get; set; } = true;
