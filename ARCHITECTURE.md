@@ -35,6 +35,6 @@ Flush on startup, date changes, approximately every ten seconds and normal shutd
 
 6. Close to tray while transferring. Confirm history advances, then pause, resume, launch a second copy and verify one process. Restart Explorer, toggle minimize and login options, log out and back in. Verify Exit flushes data.
 7. Test automatic IPv4, IPv6-only, VPN split routes, blocked ICMP and custom targets. Check multi-monitor edges, auto-hide, fullscreen, DPI changes, reposition after disconnecting a display, widget locking, all themes and high contrast. Verify signed-out and standard-user behavior.
-8. Upgrade a 0.1 installation, then reinstall and uninstall 0.2. Verify taskbar, executable, installed programs and shortcut icons, preferences, startup registration cleanup and SQLite retention. The hosted runner tests same-version reinstall only.
+8. Upgrade a 0.1 installation, then reinstall and uninstall 0.2. Verify taskbar, executable, installed programs and shortcut icons, preferences, startup registration cleanup and SQLite retention. The distribution workflow also tests upgrading a running 0.2.1 instance, preserving settings and restarting after setup.
 
 9. On 720p through 4K, check 100%, 125%, 150%, 175% and 200% scaling, mixed-DPI movement, Win+Arrow, Alt+Space, Alt+F4, title double-click, all resize edges, unplug/reconnect, and restored/maximized startup. Check both overlay modes, notification-area clearance and taskbar auto-hide. Verify the selected appearance survives an upgrade from 0.2.0.

@@ -24,7 +24,9 @@ SpeedAZ shows what your active network adapter is sending and receiving, tracks 
 
 </details>
 
-These dashboard captures are from the 0.2.1 Windows test runner. Its gateway did not answer ICMP. This can happen even when traffic is flowing.
+![Floating speed meter showing download, upload, ping status and daily traffic](docs/images/widget.png)
+
+The dashboards show version 0.2.1 and the floating meter shows 0.3.0-alpha on Windows test runners. A gateway can ignore ping requests even while traffic is flowing.
 
 ## Get started
 

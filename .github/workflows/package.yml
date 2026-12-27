@@ -16,7 +16,7 @@ on:
         type: boolean
         default: false
   push:
-    branches: [feature/windows-packaging, feature/desktop-experience, feature/window-controls-and-themes, feature/public-distribution-and-updates]
+    branches: [feature/windows-packaging, feature/desktop-experience, feature/window-controls-and-themes, feature/public-distribution-and-updates, feature/distribution-validation]
     paths:
       - '.github/workflows/package.yml'
       - 'installer/**'
