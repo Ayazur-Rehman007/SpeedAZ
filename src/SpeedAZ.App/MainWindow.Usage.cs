@@ -18,6 +18,7 @@ public partial class MainWindow
     {
         if (Pages.SelectedIndex != 1 || PeriodList.SelectedIndex < 0) return;
         int generation = ++reportGeneration;
+        FromDate.DisplayDateEnd = ToDate.DisplayDateEnd = DateTime.Today;
         bool custom = PeriodList.SelectedIndex == 3;
         RangeFields.Visibility = custom ? Visibility.Visible : Visibility.Collapsed;
         var today = DateOnly.FromDateTime(DateTime.Today);
@@ -45,7 +46,7 @@ public partial class MainWindow
             if (end == today && dashboard.Today is Usage live && !dashboard.StorageFailed &&
                 DateOnly.FromDateTime(DateTime.Today) == today) days[today] = live;
             report = days;
-            RangeLabel.Text = $"{start:d} – {end:d}   ·   {days.Count} recorded day(s)";
+            RangeLabel.Text = $"{start:d} – {end:d}   ·   {days.Count} {(days.Count == 1 ? "recorded day" : "recorded days")}";
             if (days.Count == 0)
             {
                 ReportSummary.Text = "No recorded usage for these dates.";

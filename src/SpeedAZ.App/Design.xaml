@@ -68,6 +68,27 @@
  <Style TargetType="CheckBox">
   <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
   <Setter Property="Margin" Value="0,6"/>
+  <Setter Property="Cursor" Value="Hand"/>
+  <Setter Property="Template">
+   <Setter.Value><ControlTemplate TargetType="CheckBox">
+    <DockPanel Background="Transparent">
+     <Border x:Name="Track" Width="36" Height="20" CornerRadius="10" Padding="3"
+             Background="{DynamicResource Muted}" VerticalAlignment="Center" Margin="0,0,10,0">
+      <Ellipse x:Name="Knob" Fill="{DynamicResource Panel}" Width="14" HorizontalAlignment="Left"/>
+     </Border>
+     <TextBlock VerticalAlignment="Center" Text="{TemplateBinding Content}" TextWrapping="Wrap"/>
+    </DockPanel>
+    <ControlTemplate.Triggers>
+     <Trigger Property="IsChecked" Value="True">
+      <Setter TargetName="Track" Property="Background" Value="{DynamicResource Up}"/>
+      <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
+     </Trigger>
+     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Track" Property="Opacity" Value=".85"/></Trigger>
+     <Trigger Property="IsPressed" Value="True"><Setter TargetName="Knob" Property="Width" Value="17"/></Trigger>
+     <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".55"/></Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value>
+  </Setter>
  </Style>
  <Style x:Key="CaptionButton" TargetType="Button">
   <Setter Property="Width" Value="44"/>

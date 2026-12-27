@@ -25,7 +25,7 @@
   </Border>
   <DockPanel Margin="16,9,16,8">
   <DockPanel DockPanel.Dock="Bottom" Margin="5,4,5,0">
-   <TextBlock Text="{Binding Status}" Foreground="{DynamicResource Connected}" FontWeight="SemiBold"/>
+   <TextBlock Text="{Binding Status}" Foreground="{DynamicResource Ink}" FontWeight="SemiBold"/>
    <Button DockPanel.Dock="Right" x:Name="Pending" Click="OpenUpdates" Padding="12,4" Visibility="Collapsed" Content="Update available"/>
    <TextBlock Margin="14,0" Style="{StaticResource Hint}" Text="{Binding Storage}"/>
   </DockPanel>
@@ -45,7 +45,7 @@
          <Viewbox Height="36" StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,4,0,0">
           <TextBlock Text="{Binding Download}" FontSize="32" FontWeight="SemiBold" Foreground="{DynamicResource DownText}"/>
          </Viewbox>
-         <TextBlock Style="{StaticResource Hint}" Text="Receiving now"/>
+         <TextBlock Style="{StaticResource Hint}" Text="Incoming traffic"/>
         </StackPanel>
        </Border>
        <Border Style="{StaticResource Card}">
@@ -57,7 +57,7 @@
          <Viewbox Height="36" StretchDirection="DownOnly" HorizontalAlignment="Left" Margin="0,4,0,0">
           <TextBlock Text="{Binding Upload}" FontSize="32" FontWeight="SemiBold" Foreground="{DynamicResource Up}"/>
          </Viewbox>
-         <TextBlock Style="{StaticResource Hint}" Text="Sending now"/>
+         <TextBlock Style="{StaticResource Hint}" Text="Outgoing traffic"/>
         </StackPanel>
        </Border>
        <Border Style="{StaticResource Card}">
@@ -159,7 +159,7 @@
     <DockPanel x:Name="Editor" TextElement.Foreground="{DynamicResource Ink}">
      <DockPanel DockPanel.Dock="Bottom" Margin="5,4,5,0">
       <Button DockPanel.Dock="Right" Content="Apply changes" Click="SaveSettings"/>
-      <TextBlock x:Name="Notice" TextWrapping="Wrap"/>
+      <TextBlock x:Name="Notice" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap"/>
      </DockPanel>
      <ScrollViewer VerticalScrollBarVisibility="Auto">
       <Grid x:Name="SettingsGrid"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -181,8 +181,10 @@
          <ComboBox x:Name="Networks" DisplayMemberPath="Name" AutomationProperties.Name="Adapter"/>
          <TextBlock Text="Automatic follows one Windows route. A routed VPN takes priority. Only one adapter is counted." TextWrapping="Wrap" Margin="0,0,0,12"/>
          <TextBlock Text="Refresh interval · 250–4000 ms"/><TextBox Text="{Binding RefreshMs, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Refresh interval · 250–4000 ms"/>
-         <TextBlock Text="Interval · 3–300 seconds"/><TextBox Text="{Binding PingSeconds, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Interval · 3–300 seconds"/>
+         <TextBlock Text="Ping interval · 3–300 seconds"/><TextBox Text="{Binding PingSeconds, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Interval · 3–300 seconds"/>
          <TextBlock Text="Timeout · 250–5000 ms"/><TextBox Text="{Binding TimeoutMs, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Timeout · 250–5000 ms"/>
+         <TextBlock Text="Days to keep usage history · 1–3650"/>
+         <TextBox x:Name="RetentionInput" Text="{Binding RetentionDays, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Days to keep usage history"/>
          <TextBlock x:Name="RetentionLabel" TextWrapping="Wrap"/>
          <TextBlock Text="{Binding DataContext.Policy, ElementName=Pages}" TextWrapping="Wrap"/>
          <TextBlock Text="{Binding DataContext.Storage, ElementName=Pages}" TextWrapping="Wrap"/>

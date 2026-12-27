@@ -25,13 +25,13 @@ internal sealed class MonitorWorker(Func<Request> selection, Action<Frame> publi
     private LatencyWindow window = new();
     private Latency? latency;
 
-    public static int RetentionDays { get; } = int.TryParse(Environment.GetEnvironmentVariable("SPEEDAZ_RETENTION_DAYS"), out int n)
-        && n is >= 1 and <= 3650 ? n : 90;
+    public static int? RetentionOverride { get; } = int.TryParse(Environment.GetEnvironmentVariable("SPEEDAZ_RETENTION_DAYS"), out int n)
+        && n is >= 1 and <= 3650 ? n : null;
 
     public async Task<bool> RunAsync(CancellationToken token)
     {
         var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SpeedAZ");
-        using var recorder = new UsageRecorder(directory, RetentionDays);
+        using var recorder = new UsageRecorder(directory, RetentionOverride ?? selection().Options.RetentionDays);
         try
         {
             while (!token.IsCancellationRequested)

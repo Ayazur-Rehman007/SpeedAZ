@@ -5,6 +5,19 @@ namespace SpeedAZ.UnitTests;
 public class DesktopTests
 {
     [Fact]
+    public void PreviousPreferencesKeepCompactDefaultsAndBoundRetention()
+    {
+        var settings = System.Text.Json.JsonSerializer.Deserialize<Preferences>("{}")!;
+        Assert.Equal(90, settings.RetentionDays);
+        Assert.False(settings.ShowLatency);
+        Assert.Equal(Layout.Compact, settings.Mode);
+        Assert.True((settings with { RetentionDays = 1 }).Valid());
+        Assert.True((settings with { RetentionDays = 3650 }).Valid());
+        Assert.False((settings with { RetentionDays = 0 }).Valid());
+        Assert.False((settings with { RetentionDays = 3651 }).Valid());
+    }
+
+    [Fact]
     public void UsesOnlyRoutedInterfacesAndHonorsManualChoice()
     {
         var wifi = new Route(Guid.NewGuid(), AdapterKind.WiFi, false, "192.168.1.1");

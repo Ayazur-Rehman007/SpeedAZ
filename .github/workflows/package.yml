@@ -124,6 +124,20 @@ jobs:
           archive: false
           retention-days: 3
           if-no-files-found: error
+      - name: Upload Usage.png
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          path: artifacts/Usage.png
+          archive: false
+          retention-days: 3
+          if-no-files-found: error
+      - name: Upload Settings.png
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          path: artifacts/Settings.png
+          archive: false
+          retention-days: 3
+          if-no-files-found: error
 
   publish:
     needs: package

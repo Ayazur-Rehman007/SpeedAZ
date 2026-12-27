@@ -47,7 +47,7 @@ public partial class MainWindow : Window
             dashboard.Configure(Options, !dashboard.Paused));
         menu.Opening += (_, _) =>
         {
-            toggle.Text = Options.Meter ? "Hide speed meter" : "Show speed meter";
+            toggle.Text = Options.Meter || Options.Widget ? "Hide speed meter" : "Show speed meter";
             pause.Text = dashboard.Paused ? "Resume monitoring" : "Pause monitoring";
         };
         menu.Items.Add("Settings", null, (_, _) => OpenSettings());
@@ -88,7 +88,10 @@ public partial class MainWindow : Window
             Grid.SetRow(OverlaySettings, narrow ? 1 : 0);
         };
         VersionLabel.Text = $"About SpeedAZ  ·  {Installed}";
-        RetentionLabel.Text = $"History retention · {MonitorWorker.RetentionDays} days (SPEEDAZ_RETENTION_DAYS)";
+        RetentionInput.IsEnabled = MonitorWorker.RetentionOverride == null;
+        RetentionLabel.Text = MonitorWorker.RetentionOverride is int days
+            ? $"SPEEDAZ_RETENTION_DAYS overrides this setting ({days} days)."
+            : "Changes take effect after exiting and restarting SpeedAZ.";
         FromDate.SelectedDate = ToDate.SelectedDate = DateTime.Today;
         FromDate.DisplayDateEnd = ToDate.DisplayDateEnd = DateTime.Today;
         PeriodList.SelectionChanged += LoadReport;
@@ -99,12 +102,15 @@ public partial class MainWindow : Window
             if (args.OriginalSource is CheckBox box && Editor.DataContext is Preferences)
             {
                 box.GetBindingExpression(CheckBox.IsCheckedProperty)?.UpdateSource();
-                SaveSettings(sender, args);
+                SaveSwitches();
             }
         }));
         Pages.SelectionChanged += (_, e) =>
         {
             if (e.Source != Pages) return;
+            if (SystemParameters.ClientAreaAnimation && Pages.SelectedContent is UIElement view)
+                view.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(
+                    .72, 1, TimeSpan.FromMilliseconds(140)) { FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop });
             if (Pages.SelectedIndex == 2) Edit();
             if (Pages.SelectedIndex == 1) LoadReport();
             if (Pages.SelectedIndex == 0) Chart.InvalidateVisual();
@@ -168,6 +174,21 @@ public partial class MainWindow : Window
         Notice.Text = "";
     }
 
+    private void SaveSwitches()
+    {
+        if (Editor.DataContext is not Preferences edit) return;
+        // Do not apply partially typed targets or retention periods when a switch changes.
+        Persist(Options with
+        {
+            StartAtLogin = edit.StartAtLogin, CloseToTray = edit.CloseToTray,
+            MinimizeToTray = edit.MinimizeToTray, Meter = edit.Meter, Widget = edit.Widget,
+            AutomaticUpdates = edit.AutomaticUpdates, IncludePreviews = edit.IncludePreviews,
+            Topmost = edit.Topmost, Locked = edit.Locked, ShowLatency = edit.ShowLatency,
+            ShowToday = edit.ShowToday, HideFullscreen = edit.HideFullscreen, Bits = edit.Bits,
+            PingEnabled = edit.PingEnabled
+        }, "Switches saved");
+    }
+
     private void SaveSettings(object sender, RoutedEventArgs e)
     {
         if (Editor.DataContext is not Preferences edit) return;
@@ -177,14 +198,22 @@ public partial class MainWindow : Window
             Notice.Text = "Check the target and numeric ranges.";
             return;
         }
-        var updated = edit with { Manual = (Networks.SelectedItem as Choice)?.Id, X = Options.X, Y = Options.Y };
+        if (edit.RetentionDays < Options.RetentionDays && MessageBox.Show(this,
+            $"After restart, recorded days older than the last {edit.RetentionDays} days will be permanently removed. Continue?",
+            "Shorten history retention", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+            return;
+        Persist(edit with { Manual = (Networks.SelectedItem as Choice)?.Id, X = Options.X, Y = Options.Y }, "Settings saved");
+    }
+
+    private void Persist(Preferences updated, string message)
+    {
         try
         {
             using var key = Registry.CurrentUser.CreateSubKey(RunKey);
             if (updated.StartAtLogin) key.SetValue("SpeedAZ", $"\"{Environment.ProcessPath}\" --background");
             else key.DeleteValue("SpeedAZ", false);
             Apply(updated);
-            Notice.Text = "Settings saved";
+            Notice.Text = message;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {
@@ -226,7 +255,7 @@ public partial class MainWindow : Window
     }
 
     private void ToggleMeter(object sender, RoutedEventArgs e) =>
-        UpdateOverlay(Options with { Meter = !Options.Meter });
+        UpdateOverlay(Options with { Meter = !Options.Meter && !Options.Widget, Widget = false });
 
     private void RefreshOverlays()
     {

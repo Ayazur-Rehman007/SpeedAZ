@@ -23,7 +23,7 @@ internal sealed class Dashboard(Preferences options) : INotifyPropertyChanged
         points.Max(p => p.Rates is Rates r ? Math.Max(r.Download, r.Upload) : (double?)null), Options.Bits);
     public string Download => Display.Rate(Speed?.Download, Options.Bits);
     public string Upload => Display.Rate(Speed?.Upload, Options.Bits);
-    public Usage? Today => frame?.Today;
+    public Usage? Today => frame?.Timestamp.Date == DateTime.Today ? frame.Today : null;
     public bool StorageFailed => frame?.StorageError == true;
     public System.Windows.GridLength DownWidth => new((double)(Today?.Download ?? 0), System.Windows.GridUnitType.Star);
     public System.Windows.GridLength UpWidth => new((double)(Today?.Upload ?? 0), System.Windows.GridUnitType.Star);
@@ -65,7 +65,7 @@ internal sealed class Dashboard(Preferences options) : INotifyPropertyChanged
         _ => "Unavailable"
     };
 
-    public string Statistics => frame?.Ping is { } p ?
+    public string Statistics => !Options.PingEnabled ? "Ping is off" : Paused ? "Monitoring paused" : frame?.Ping is { } p ?
         $"Avg {Ms(p.Average)}    Min {Ms(p.Minimum)}    Max {Ms(p.Maximum)}    Jitter {Ms(p.Jitter)}    Loss {(p.Loss is double loss ? $"{loss:0.#}%" : "—")}" :
         "Waiting for latency samples";
     private static string Ms(double? n) => n.HasValue ? $"{n:0.#} ms" : "—";

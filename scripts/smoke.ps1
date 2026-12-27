@@ -118,7 +118,7 @@ foreach ($file in Get-ChildItem "$out/publish" -File -Recurse) {
     }
 }
 Test-SpeedAZLaunch $portable
-'{"Theme":1,"CloseToTray":true,"Meter":false,"Widget":true,"HideFullscreen":false,"Mode":1,"OffsetX":15}' | Set-Content "$data/settings.json"
+'{"Theme":1,"CloseToTray":true,"Meter":false,"Widget":true,"HideFullscreen":false,"Mode":0,"OffsetX":15}' | Set-Content "$data/settings.json"
 $settingsHash = (Get-FileHash "$data/settings.json").Hash
 $setup = "$out/SpeedAZ-Setup-win-x64.exe"
 function Wait-Dashboard([Diagnostics.Process]$process) {

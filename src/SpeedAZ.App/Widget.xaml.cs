@@ -53,8 +53,6 @@ public partial class Widget : Window
         MouseMove += MoveWidget;
         MouseLeftButtonUp += (_, _) => EndDrag();
         LostMouseCapture += (_, _) => EndDrag();
-        Add("Hide", () => main.UpdateOverlay(aligned ?
-            Options with { Meter = false } : Options with { Widget = false }));
         SourceInitialized += (_, _) =>
         {
             handle = new WindowInteropHelper(this).Handle;

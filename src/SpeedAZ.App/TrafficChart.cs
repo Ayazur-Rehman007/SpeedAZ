@@ -19,16 +19,25 @@ public sealed class TrafficChart : FrameworkElement
 
     private void Inspect(double x)
     {
-        tip.IsOpen = false;
-        if (DataContext is not Dashboard model || x < Gutter || ActualWidth <= Gutter) return;
+        if (DataContext is not Dashboard model || x < Gutter || ActualWidth <= Gutter)
+        {
+            tip.IsOpen = false;
+            return;
+        }
         var samples = model.Points.ToArray();
         if (samples.Length == 0) return;
         var time = samples[^1].Time.TotalSeconds - 60 * (ActualWidth - x) / (ActualWidth - Gutter);
         var nearest = samples.MinBy(point => Math.Abs(point.Time.TotalSeconds - time));
-        if (Math.Abs(nearest.Time.TotalSeconds - time) > model.Options.RefreshMs / 1800d) return;
+        if (Math.Abs(nearest.Time.TotalSeconds - time) > model.Options.RefreshMs / 1800d)
+        {
+            tip.IsOpen = false;
+            return;
+        }
         tip.Content = $"{nearest.Timestamp:HH:mm:ss.fff}   ↓ {Display.Rate(nearest.Rates?.Download, model.Options.Bits)}   ↑ {Display.Rate(nearest.Rates?.Upload, model.Options.Bits)}";
         tip.PlacementTarget = this;
-        tip.Placement = System.Windows.Controls.Primitives.PlacementMode.Mouse;
+        tip.Placement = System.Windows.Controls.Primitives.PlacementMode.Relative;
+        tip.HorizontalOffset = Math.Clamp(x - 90, 0, Math.Max(0, ActualWidth - 260));
+        tip.VerticalOffset = -32;
         tip.IsOpen = true;
     }
 
@@ -37,6 +46,7 @@ public sealed class TrafficChart : FrameworkElement
         if (DataContext is not Dashboard model || !IsVisible) return;
         var samples = model.Points.ToArray();
         if (samples.Length == 0 || ActualWidth <= Gutter) return;
+        if (IsMouseOver) Inspect(System.Windows.Input.Mouse.GetPosition(this).X);
         context.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));
         var peak = samples.Max(p => p.Rates is Rates r ? Math.Max(r.Download, r.Upload) : (double?)null);
         if (peak == null) return;
