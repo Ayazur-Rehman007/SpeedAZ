@@ -1,5 +1,5 @@
-#define AppVersion "0.3.0-alpha"
-#define AppVersionNumeric "0.3.0.0"
+#define AppVersion "0.4.0-alpha"
+#define AppVersionNumeric "0.4.0.0"
 
 [Setup]
 AppId=SpeedAZ

@@ -41,6 +41,16 @@ Invoke-CaptionButton 'Toggle theme'
 if ((Get-Content $Settings -Raw | ConvertFrom-Json).Theme -ne 2) { throw 'Light theme did not persist' }
 Invoke-CaptionButton 'Toggle theme'
 if ((Get-Content $Settings -Raw | ConvertFrom-Json).Theme -ne 1) { throw 'Dark theme did not persist' }
+foreach ($name in 'Usage','Settings','Overview') {
+    $condition = New-Object Windows.Automation.PropertyCondition(
+        [Windows.Automation.AutomationElement]::NameProperty, $name)
+    $tab = $window.FindFirst([Windows.Automation.TreeScope]::Descendants, $condition)
+    $selection = $tab.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern)
+    $selection.Select()
+    Start-Sleep -Milliseconds 750
+    if (!$selection.Current.IsSelected) { throw "Cannot select $name" }
+    if ($name -eq 'Usage') { Invoke-CaptionButton 'Refresh' }
+}
 Invoke-CaptionButton 'Maximize'
 if (![WindowChecks]::IsZoomed($handle)) { throw 'Maximize failed' }
 Invoke-CaptionButton 'Restore'
