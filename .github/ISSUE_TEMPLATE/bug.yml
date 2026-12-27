@@ -1,0 +1,16 @@
+name: Bug report
+description: Report a reproducible SpeedAZ problem without sensitive information
+body:
+  - type: input
+    id: environment
+    attributes:
+      label: SpeedAZ version, Windows build and package type
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps, expected result and actual result
+      description: Redact personal data and use SECURITY.md for vulnerabilities.
+    validations:
+      required: true

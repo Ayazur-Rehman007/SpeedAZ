@@ -1,0 +1,17 @@
+<Project>
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <Deterministic>true</Deterministic>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+
+    <Version>0.4.0-alpha</Version>
+    <Authors>SpeedAZ Contributors</Authors>
+    <Company>SpeedAZ</Company>
+    <Product>SpeedAZ</Product>
+    <RepositoryUrl>https://github.com/Ayazur-Rehman007/SpeedAZ</RepositoryUrl>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+  </PropertyGroup>
+</Project>

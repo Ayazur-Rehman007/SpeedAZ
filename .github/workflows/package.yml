@@ -1,0 +1,165 @@
+name: SpeedAZ Windows packages
+
+on:
+  workflow_dispatch:
+    inputs:
+      approved_sha:
+        description: Full reviewed main SHA (blank for test builds)
+        type: string
+        required: false
+      approved_tag:
+        description: Exact approved v-prefixed tag (blank for test builds)
+        type: string
+        required: false
+      publish:
+        description: Publish this explicitly approved main release
+        type: boolean
+        default: false
+  push:
+    branches: [feature/windows-packaging, feature/desktop-experience, feature/window-controls-and-themes, feature/public-distribution-and-updates, feature/distribution-validation, feature/premium-ui-ux]
+    paths:
+      - '.github/workflows/package.yml'
+      - 'installer/**'
+      - 'assets/branding/**'
+      - 'scripts/*.ps1'
+      - 'src/**'
+      - 'Directory.Build.props'
+      - 'global.json'
+      - 'docs/RELEASE-NOTES.md'
+      - 'CHANGELOG.md'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-packages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          global-json-file: global.json
+      - name: Check out previous merged implementation for upgrade testing
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: a22730bb072d09e5dde347a492152b3e9feeefea
+          path: previous
+          persist-credentials: false
+      - run: dotnet restore SpeedAZ.sln
+      - run: dotnet build SpeedAZ.sln -c Release --no-restore
+      - run: dotnet test SpeedAZ.sln -c Release --no-build
+      - name: Publish x64, compile installer and prepare ZIP and checksums
+        run: ./scripts/package.ps1
+      - name: Verify both application packages on Windows
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: ./scripts/smoke.ps1
+      - name: Upload SpeedAZ-Setup-win-x64.exe
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          path: artifacts/SpeedAZ-Setup-win-x64.exe
+          archive: false
+          retention-days: 3
+          if-no-files-found: error
+      - name: Upload SpeedAZ-Portable-win-x64.zip
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          path: artifacts/SpeedAZ-Portable-win-x64.zip
+          archive: false
+          retention-days: 3
+          if-no-files-found: error
+      - name: Upload SHA256SUMS.txt
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          path: artifacts/SHA256SUMS.txt
+          archive: false
+          retention-days: 3
+          if-no-files-found: error
+      - name: Upload hosted runner dashboard capture
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          path: artifacts/dashboard.png
+          archive: false
+          retention-days: 3
+          if-no-files-found: warn
+      - name: Upload hosted runner dark mode capture
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          path: artifacts/dark.png
+          archive: false
+          retention-days: 3
+          if-no-files-found: warn
+      - name: Upload SpeedAZ.cdx.json
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          path: artifacts/SpeedAZ.cdx.json
+          archive: false
+          retention-days: 3
+          if-no-files-found: error
+      - name: Upload RELEASE-NOTES.md
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          path: artifacts/RELEASE-NOTES.md
+          archive: false
+          retention-days: 3
+          if-no-files-found: error
+      - name: Upload CHANGELOG.md
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          path: artifacts/CHANGELOG.md
+          archive: false
+          retention-days: 3
+          if-no-files-found: error
+      - name: Upload widget.png
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          path: artifacts/widget.png
+          archive: false
+          retention-days: 3
+          if-no-files-found: error
+      - name: Upload Usage.png
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          path: artifacts/Usage.png
+          archive: false
+          retention-days: 3
+          if-no-files-found: error
+      - name: Upload Settings.png
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          path: artifacts/Settings.png
+          archive: false
+          retention-days: 3
+          if-no-files-found: error
+
+  publish:
+    needs: package
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.publish &&
+      github.ref == 'refs/heads/main' && github.ref_protected &&
+      github.repository == 'Ayazur-Rehman007/SpeedAZ' &&
+      github.actor == github.repository_owner && github.triggering_actor == github.repository_owner &&
+      inputs.approved_sha == github.sha && inputs.approved_tag != ''
+    runs-on: windows-2025
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Publish verified artifacts from this approved run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APPROVED_SHA: ${{ inputs.approved_sha }}
+          APPROVED_TAG: ${{ inputs.approved_tag }}
+        run: ./scripts/publish.ps1

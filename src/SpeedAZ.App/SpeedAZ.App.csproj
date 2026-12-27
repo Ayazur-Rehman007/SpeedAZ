@@ -1,0 +1,28 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms" />
+    <Resource Include="../../assets/branding/speedaz.ico" Link="speedaz.ico" />
+    <Resource Include="../../assets/branding/speedaz.png" Link="speedaz.png" />
+    <ProjectReference Include="..\SpeedAZ.Network\SpeedAZ.Network.csproj" />
+    <ProjectReference Include="..\SpeedAZ.Data\SpeedAZ.Data.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SpeedAZ.Infrastructure\SpeedAZ.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>SpeedAZ</AssemblyName>
+    <RootNamespace>SpeedAZ.App</RootNamespace>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <ApplicationIcon>../../assets/branding/speedaz.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+
+</Project>
